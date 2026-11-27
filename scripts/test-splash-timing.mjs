@@ -28,8 +28,10 @@ const markDelay = Number(pageSource.match(/const SPLASH_MARK_DELAY_SECONDS = ([\
 const markFade = Number(pageSource.match(/const SPLASH_MARK_FADE_SECONDS = ([\d.]+);/)?.[1]);
 assert(markDelay >= 0 && markFade >= 1.5 && markDelay + markFade <= 3.5,
   'The Sentra mark should fade in gradually and be fully visible before the splash exits.');
+const splashStart = pageSource.indexOf('{showSplash && (');
+const splashSource = pageSource.slice(splashStart, pageSource.indexOf('</AnimatePresence>', splashStart));
 for (const asset of ['sentra-splash-mark.svg', 'sentra-splash-wordmark.svg']) {
-  assert(pageSource.includes(`src="/${asset}"`) && existsSync(resolve('public', asset)),
+  assert(splashSource.includes(`src="/${asset}"`) && existsSync(resolve('public', asset)),
     `Splash should use the local ${asset} asset.`);
 }
 

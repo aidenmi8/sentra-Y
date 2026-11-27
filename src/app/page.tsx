@@ -27,6 +27,7 @@ const DrIntelPanel = dynamic(() => import('@/components/DrIntelPanel'));
 const OsintPanel = dynamic(() => import('@/components/OsintPanel'));
 const EntityGraphPanel = dynamic(() => import('@/components/EntityGraphPanel'));
 
+const SENTRA_BRAND_FONT = '"Eurostile Next", Eurostile, var(--font-body)';
 const SPLASH_BOOT_DURATION_MS = 4000;
 const SPLASH_MARK_DELAY_SECONDS = 0.45;
 const SPLASH_MARK_FADE_SECONDS = 2.15;
@@ -786,7 +787,7 @@ export default function Dashboard() {
             className="absolute inset-0 z-[999] flex flex-col items-center justify-center overflow-hidden"
             style={{
               background: 'radial-gradient(ellipse at center, #0a0a14 0%, var(--bg-void) 70%)',
-              fontFamily: '"Eurostile Next", Eurostile, var(--font-body)',
+              fontFamily: SENTRA_BRAND_FONT,
             }}
           >
             {/* ── Scanline CRT overlay ── */}
@@ -1040,17 +1041,43 @@ export default function Dashboard() {
       </motion.div>
 
       {/* ── HEADER ── */}
-      <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, delay: 2.5 }} className={`absolute top-4 left-6 z-[200] pointer-events-none flex flex-col`}>
-        <div className="flex items-baseline gap-2">
-          <h1 className="text-xl font-bold tracking-[0.35em] text-[var(--gold-primary)] font-mono">SENTRA MI8</h1>
-          <span className="text-[10px] text-[var(--text-muted)] font-mono tracking-[0.15em] opacity-80">GLOBAL INTELLIGENCE COMMAND</span>
+      <motion.header
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 1, delay: 2.5 }}
+        className="pointer-events-none absolute top-4 left-4 z-[200] flex max-w-[calc(100%-2rem)] flex-col md:left-6"
+        style={{ fontFamily: SENTRA_BRAND_FONT }}
+      >
+        <div className="flex flex-col items-start gap-1.5 md:flex-row md:items-center md:gap-3">
+          <h1 className="flex shrink-0 items-center gap-2 leading-none">
+            <Image
+              src="/sentra-splash-mark.svg"
+              alt=""
+              width={98}
+              height={115}
+              loading="eager"
+              unoptimized
+              className="h-auto w-5 shrink-0 sm:w-6"
+            />
+            <Image
+              src="/sentra-splash-wordmark.svg"
+              alt="Sentra"
+              width={299}
+              height={35}
+              loading="eager"
+              unoptimized
+              className="h-auto w-24 shrink-0 sm:w-28"
+            />
+            <span className="shrink-0 text-xs font-semibold text-[var(--text-heading)] sm:text-sm">Mi8</span>
+          </h1>
+          <span className="text-[9px] leading-tight text-[var(--text-muted)] opacity-80 md:text-[10px]">GLOBAL INTELLIGENCE COMMAND</span>
         </div>
-        <div className="flex items-center gap-4 mt-1">
-          <span className="text-[5px] text-[var(--text-muted)] font-mono tracking-[0.3em] uppercase opacity-40">
+        <div className="mt-1 hidden max-w-lg md:block">
+          <span className="block text-[7px] leading-snug text-[var(--text-muted)] opacity-60">
             POWERED BY SENTRA MI8 OPEN SOURCE INTELLIGENCE · C2 ENGINE: PHYSICAL COMMAND CORE · SENSORS: ORBITAL LATTICE · NET: LYCAN NETWORK
           </span>
         </div>
-      </motion.div>
+      </motion.header>
 
       {/* ── TOP-RIGHT STATUS (desktop) — C2 DISPLAY ── */}
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 3 }} className="status-bar-desktop absolute top-4 right-6 z-[200] pointer-events-none flex items-center gap-4 text-[9px] font-mono tracking-widest text-[var(--text-muted)]">
