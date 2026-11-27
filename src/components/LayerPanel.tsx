@@ -5,8 +5,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Plane, Satellite, Activity, Sun, AlertTriangle, Camera, Flame, Target,
   CloudLightning, Radiation, Tv, Anchor, Ship, Newspaper,
-  Network, Share2, Radio, Cable, KeyRound
+  Network, Share2, Radio, Cable, KeyRound, RefreshCw
 } from 'lucide-react';
+import type { CableLayerState } from '@/lib/cable-layer';
 
 interface LayerGroup {
   label: string;
@@ -24,6 +25,8 @@ interface LayerPanelProps {
   isMobile?: boolean;
   theme?: 'core' | 'ghost';
   setTheme?: (theme: 'core' | 'ghost') => void;
+  cableLayer: CableLayerState;
+  onRetryCables: () => void;
   /** True when the provider admin surface is enabled and served over loopback. */
   adminAvailable?: boolean;
 }
@@ -141,8 +144,58 @@ function Shield(props: any) {
   );
 }
 
-function LayerPanel({ data, activeLayers, setActiveLayers, isMobile, theme = 'core', setTheme, adminAvailable = false }: LayerPanelProps) {
+function CableLayerStatus({ state, onRetry }: { state: CableLayerState; onRetry: () => void }) {
+  const { phase, snapshot } = state;
+  if (phase === 'idle') return null;
+
+  const hasGeometry = Boolean(snapshot?.features.length);
+  const label = {
+    deferred: 'Cable load waiting for this tab',
+    loading: snapshot ? 'Refreshing cables' : 'Loading cables',
+    ready: 'Cable data loaded',
+    empty: 'No cables reported',
+    stale: 'Stale cable data',
+    partial: 'Partial cable data',
+    failed: snapshot ? 'Cable refresh failed' : 'Cable load failed',
+  }[phase];
+  const detail = phase === 'partial' ? 'Some cable details are unavailable.'
+    : (phase === 'stale' || phase === 'failed') && hasGeometry ? 'Last available cables are still on the map.'
+      : undefined;
+  const action = phase === 'ready' || (phase === 'loading' && snapshot) ? 'Refresh cables' : 'Retry cables';
+  const busy = phase === 'loading' || phase === 'deferred';
+  const color = phase === 'failed' ? 'text-[var(--alert-red)]'
+    : phase === 'stale' || phase === 'partial' ? 'text-[var(--gold-primary)]'
+      : 'text-[var(--text-secondary)]';
+
+  return (
+    <div className="mt-2 flex items-start justify-between gap-2 border-t border-white/10 pt-2">
+      <div role="status" aria-label="Subsea cable feed" className="min-w-0 text-xs leading-snug">
+        <span className={`font-mono ${color}`}>{label}</span>
+        {detail && <p className="mt-1 text-[var(--text-secondary)]">{detail}</p>}
+        {(phase === 'stale' || phase === 'failed') && snapshot && (
+          <time dateTime={snapshot.timestamp} className="mt-1 block text-[10px] text-[var(--text-secondary)]">
+            {new Date(snapshot.timestamp).toISOString().slice(0, 16).replace('T', ' ')} UTC
+          </time>
+        )}
+      </div>
+      <button
+        type="button"
+        title={action}
+        aria-label={action}
+        aria-disabled={busy}
+        onClick={busy ? undefined : onRetry}
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-white/15 text-[var(--cyan-primary)] hover:bg-white/10 aria-disabled:opacity-40"
+      >
+        <RefreshCw className="h-4 w-4" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+function LayerPanel({ data, activeLayers, setActiveLayers, isMobile, theme = 'core', setTheme, adminAvailable = false, cableLayer, onRetryCables }: LayerPanelProps) {
   const [hoveredGroup, setHoveredGroup] = useState<string | null>(null);
+  const [subseaPinned, setSubseaPinned] = useState(false);
+  const cableStatus = activeLayers.cables ? <CableLayerStatus state={cableLayer} onRetry={onRetryCables} /> : null;
 
   const LAYER_GROUPS = getLayerGroups(theme);
   const ALL_LAYERS = LAYER_GROUPS.flatMap(g => g.layers);
@@ -181,6 +234,7 @@ function LayerPanel({ data, activeLayers, setActiveLayers, isMobile, theme = 'co
                 return (
                   <button
                     key={layer.key}
+                    aria-pressed={layer.key === 'cables' ? isLayerActive : undefined}
                     onClick={() => {
                       if (layer.key === 'sdk_ransomware') {
                         alert('Ransomware Feed - Coming Soon');
@@ -212,6 +266,7 @@ function LayerPanel({ data, activeLayers, setActiveLayers, isMobile, theme = 'co
                 );
               })}
             </div>
+            {group.label === 'SUBSEA' && cableStatus}
             {group.legend && (
               <div className="flex flex-wrap gap-x-3 gap-y-1 px-1">
                 {group.legend.map((entry) => (
@@ -293,24 +348,35 @@ function LayerPanel({ data, activeLayers, setActiveLayers, isMobile, theme = 'co
         {LAYER_GROUPS.map((group) => {
           const groupActiveCount = group.layers.filter(l => activeLayers[l.key]).length;
           const isActive = groupActiveCount > 0;
-          const isHovered = hoveredGroup === group.label;
+          const isSubsea = group.label === 'SUBSEA';
+          const flyoutOpen = hoveredGroup === group.label || (isSubsea && subseaPinned);
+          const GroupLabel = isSubsea ? 'button' : 'div';
 
           return (
             <div
               key={group.label}
               className="relative flex justify-center items-center"
-              onMouseEnter={() => setHoveredGroup(group.label)}
+              onMouseEnter={() => {
+                setHoveredGroup(group.label);
+                if (!isSubsea) setSubseaPinned(false);
+              }}
               onMouseLeave={() => setHoveredGroup(null)}
+              onBlur={isSubsea ? (event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) setSubseaPinned(false);
+              } : undefined}
             >
               {/* The Vertical Label */}
-              <div
+              <GroupLabel
+                type={isSubsea ? 'button' : undefined}
+                aria-expanded={isSubsea ? flyoutOpen : undefined}
+                onClick={isSubsea ? () => setSubseaPinned((pinned) => !pinned) : undefined}
                 className={`text-[10px] font-mono font-bold cursor-pointer select-none transition-all duration-300 flex items-center justify-center`}
                 style={{
                   writingMode: 'horizontal-tb',
                   color: isActive ? group.color : 'rgba(255, 255, 255, 0.4)',
                   textShadow: isActive ? `0 0 10px ${group.color}80` : 'none',
                   letterSpacing: '0.1em',
-                  opacity: isActive || isHovered ? 1 : 0.5,
+                  opacity: isActive || flyoutOpen ? 1 : 0.5,
                 }}
               >
                 {/* Active Indicator dot */}
@@ -321,17 +387,17 @@ function LayerPanel({ data, activeLayers, setActiveLayers, isMobile, theme = 'co
                   />
                 )}
                 {group.label}
-              </div>
+              </GroupLabel>
 
               {/* Slide-out Menu */}
               <AnimatePresence>
-                {isHovered && (
+                {flyoutOpen && (
                   <motion.div
                     initial={{ opacity: 0, x: -10, filter: 'blur(4px)' }}
                     animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
                     exit={{ opacity: 0, x: -5, filter: 'blur(2px)' }}
                     transition={{ duration: 0.2, ease: "easeOut" }}
-                    className="absolute left-[70px] top-1/2 -translate-y-1/2 min-w-[240px] bg-black/80 backdrop-blur-md border border-white/10 rounded-lg p-3 shadow-2xl z-50 pointer-events-auto"
+                    className={`absolute bg-black/80 backdrop-blur-md border border-white/10 rounded-lg p-3 shadow-2xl z-50 pointer-events-auto ${isSubsea ? 'left-full top-0 w-[240px]' : 'left-[70px] top-1/2 -translate-y-1/2 min-w-[240px]'}`}
                     style={{
                       boxShadow: `0 0 30px ${group.color}15, inset 0 0 20px ${group.color}05`
                     }}
@@ -348,6 +414,7 @@ function LayerPanel({ data, activeLayers, setActiveLayers, isMobile, theme = 'co
                         return (
                           <button
                             key={layer.key}
+                            aria-pressed={layer.key === 'cables' ? isLayerActive : undefined}
                             onClick={() => {
                               if (layer.key === 'sdk_ransomware') {
                                 alert('Ransomware Feed - Coming Soon');
@@ -373,6 +440,7 @@ function LayerPanel({ data, activeLayers, setActiveLayers, isMobile, theme = 'co
                         );
                       })}
                     </div>
+                    {isSubsea && cableStatus}
                     {group.legend && (
                       <div className="mt-3 pt-2 border-t border-white/10 flex flex-col gap-1">
                         {group.legend.map((entry) => (

@@ -22,7 +22,7 @@
     "test:aircraft-intel-wiring": "node scripts/test-aircraft-intel-wiring.mjs",
     "test:splash-timing": "node scripts/test-splash-timing.mjs",
     "test:default-map-view": "node scripts/test-default-map-view.mjs",
-    "test:cables": "node scripts/test-submarine-cables.mjs",
+    "test:cables": "node scripts/test-submarine-cables.mjs && node --test scripts/test-cable-layer.mjs",
     "test:provider-admin": "node scripts/test-provider-admin.mjs",
     "brand:assets": "node scripts/generate-brand-assets.mjs",
     "test:cameras": "node scripts/test-worldwide-cameras.mjs",

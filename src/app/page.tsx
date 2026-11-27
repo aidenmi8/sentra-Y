@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import dynamic from 'next/dynamic';
+import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Layers, BarChart3, Newspaper, Search, X, Globe, MapPinned, Radar, Satellite, Moon, ExternalLink, AlertTriangle, Activity, Database, Wifi, Play, Network, KeyRound } from 'lucide-react';
 import IntelFeed from '@/components/IntelFeed';
@@ -16,6 +17,7 @@ import KeyboardShortcuts from '@/components/KeyboardShortcuts';
 import GlobalStatusBar from '@/components/GlobalStatusBar';
 import LiveAlerts from '@/components/LiveAlerts';
 import LiveStreamPlayer, { type LiveFeedMode } from '@/components/LiveStreamPlayer';
+import { createCableLayer, INITIAL_CABLE_LAYER_STATE, type CableLayerState } from '@/lib/cable-layer';
 
 const SentraMap = dynamic(() => import('@/components/SentraMap'), { ssr: false });
 const LayerPanel = dynamic(() => import('@/components/LayerPanel'));
@@ -26,6 +28,8 @@ const OsintPanel = dynamic(() => import('@/components/OsintPanel'));
 const EntityGraphPanel = dynamic(() => import('@/components/EntityGraphPanel'));
 
 const SPLASH_BOOT_DURATION_MS = 4000;
+const SPLASH_MARK_DELAY_SECONDS = 0.45;
+const SPLASH_MARK_FADE_SECONDS = 2.15;
 const SPLASH_PROGRESS_DELAY_SECONDS = 0.5;
 const SPLASH_PROGRESS_DURATION_SECONDS = 3.4;
 const SPLASH_STATUS_STAGES = [
@@ -113,6 +117,8 @@ export default function Dashboard() {
   const dataRef = useRef<any>({});
   const [dataVersion, setDataVersion] = useState(0);
   const data = dataRef.current;
+  const [cableLayer, setCableLayer] = useState<CableLayerState>(INITIAL_CABLE_LAYER_STATE);
+  const cableLoader = useRef<ReturnType<typeof createCableLayer> | null>(null);
 
   const [backendStatus, setBackendStatus] = useState<'connecting' | 'connected' | 'error'>('connecting');
   const [mapView, setMapView] = useState(() => ({
@@ -543,6 +549,47 @@ export default function Dashboard() {
     };
   }, [fetchEndpoint]);
 
+  useEffect(() => {
+    let publishedSnapshot: CableLayerState['snapshot'] = null;
+    const loader = createCableLayer({
+      isHidden: () => document.hidden,
+      onChange: (state) => {
+        const snapshot = state.snapshot;
+        if (snapshot && snapshot !== publishedSnapshot) {
+          publishedSnapshot = snapshot;
+          dataRef.current = {
+            ...dataRef.current,
+            submarine_cables: snapshot.features,
+            submarine_cable_summary: snapshot.summary || null,
+            submarine_cable_meta: {
+              source: snapshot.source,
+              source_url: snapshot.source_url,
+              degraded: snapshot.degraded,
+              stale: Boolean(snapshot.stale),
+              unresolved: snapshot.unresolved?.length || 0,
+              not_operational_source: snapshot.not_operational_source ?? null,
+            },
+          };
+          setDataVersion((v) => v + 1);
+        }
+        setCableLayer(state);
+      },
+    });
+    cableLoader.current = loader;
+    document.addEventListener('visibilitychange', loader.visibilityChanged);
+    return () => {
+      document.removeEventListener('visibilitychange', loader.visibilityChanged);
+      loader.dispose();
+      cableLoader.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    void cableLoader.current?.setEnabled(urlStateReady && activeLayers.cables);
+  }, [urlStateReady, activeLayers.cables]);
+
+  const retryCables = useCallback(() => { void cableLoader.current?.retry(); }, []);
+
   // ── LAYER-AWARE DATA LOADING — only fetch when layer is toggled ON ──
   const layerFetchedRef = useRef<Set<string>>(new Set());
   useEffect(() => {
@@ -603,23 +650,6 @@ export default function Dashboard() {
     if (activeLayers.global_incidents && !layerFetchedRef.current.has('gdelt')) {
       fetchEndpoint('/api/gdelt', d => ({ gdelt: d.events }));
       layerFetchedRef.current.add('gdelt');
-    }
-
-    // Submarine fibre-optic cables (TeleGeography open data, status-classified)
-    if (activeLayers.cables && !layerFetchedRef.current.has('cables')) {
-      fetchEndpoint('/api/cables', d => ({
-        submarine_cables: d.features || [],
-        submarine_cable_summary: d.summary || null,
-        submarine_cable_meta: {
-          source: d.source,
-          source_url: d.source_url,
-          degraded: Boolean(d.degraded),
-          stale: Boolean(d.stale),
-          unresolved: d.unresolved?.length || 0,
-          not_operational_source: d.not_operational_source ?? null,
-        },
-      }));
-      layerFetchedRef.current.add('cables');
     }
 
     // Internet Outages (IODA)
@@ -754,7 +784,10 @@ export default function Dashboard() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.8, ease: 'easeInOut' }}
             className="absolute inset-0 z-[999] flex flex-col items-center justify-center overflow-hidden"
-            style={{ background: 'radial-gradient(ellipse at center, #0a0a14 0%, var(--bg-void) 70%)' }}
+            style={{
+              background: 'radial-gradient(ellipse at center, #0a0a14 0%, var(--bg-void) 70%)',
+              fontFamily: '"Eurostile Next", Eurostile, var(--font-body)',
+            }}
           >
             {/* ── Scanline CRT overlay ── */}
             <div className="absolute inset-0 pointer-events-none z-[1]" style={{
@@ -767,14 +800,14 @@ export default function Dashboard() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 0.6 }}
               transition={{ delay: 0.8, duration: 0.5 }}
-              className="absolute top-6 left-6 z-[2] font-mono text-[10px] tracking-[0.3em] text-[var(--gold-primary)]"
+              className="absolute top-6 left-6 z-[2] text-[10px] text-[var(--gold-primary)]"
             >
               V4.2
             </motion.div>
 
 
 
-            {/* ── Geometric tactical logo ── */}
+            {/* ── Loading rings and Sentra mark ── */}
             <div className="relative w-40 h-40 mb-8 flex items-center justify-center z-[2]">
               {/* Outer ring — slow clockwise */}
               <motion.div
@@ -811,23 +844,21 @@ export default function Dashboard() {
                 <div className="absolute top-0 left-1/4 -translate-y-1/2 w-1.5 h-1.5 rounded-full" style={{ background: 'var(--gold-primary)', boxShadow: '0 0 8px var(--gold-primary)' }} />
               </motion.div>
 
-              {/* Core circle + crosshair */}
               <motion.div
-                initial={{ opacity: 0, scale: 0 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.4, duration: 0.6, ease: [0.34, 1.56, 0.64, 1] }}
-                className="relative w-12 h-12 rounded-full flex items-center justify-center"
-                style={{ border: '2px solid var(--gold-primary)', boxShadow: '0 0 20px rgba(var(--gold-rgb),0.15), inset 0 0 20px rgba(var(--gold-rgb),0.05)' }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: SPLASH_MARK_DELAY_SECONDS, duration: SPLASH_MARK_FADE_SECONDS, ease: 'easeInOut' }}
+                className="relative z-[1] w-12"
               >
-                <motion.div
-                  animate={{ opacity: [0.3, 0.8, 0.3] }}
-                  transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-                  className="w-5 h-5 rounded-full"
-                  style={{ background: 'radial-gradient(circle, rgba(var(--gold-rgb),0.4) 0%, rgba(var(--gold-rgb),0.05) 70%)' }}
+                <Image
+                  src="/sentra-splash-mark.svg"
+                  alt=""
+                  width={98}
+                  height={115}
+                  loading="eager"
+                  unoptimized
+                  className="h-auto w-full"
                 />
-                {/* Crosshair lines */}
-                <div className="absolute w-[1px] h-full" style={{ background: 'linear-gradient(to bottom, transparent, rgba(var(--gold-rgb),0.3), transparent)' }} />
-                <div className="absolute w-full h-[1px]" style={{ background: 'linear-gradient(to right, transparent, rgba(var(--gold-rgb),0.3), transparent)' }} />
               </motion.div>
 
               {/* Faint pulsing radar sweep */}
@@ -840,21 +871,22 @@ export default function Dashboard() {
               />
             </div>
 
-            {/* ── Sentra Mi8 title — letter-by-letter stagger ── */}
-            <div className="flex items-center gap-[2px] mb-3 z-[2]">
-              {'SENTRA MI8'.split('').map((letter, i) => (
-                <motion.span
-                  key={i}
-                  initial={{ opacity: 0, y: 20, filter: 'blur(8px)' }}
-                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                  transition={{ delay: 0.5 + i * 0.08, duration: 0.5, ease: 'easeOut' }}
-                  className="text-4xl md:text-5xl font-bold tracking-[0.5em] font-mono"
-                  style={{ color: 'var(--text-heading)', textShadow: '0 0 30px rgba(var(--gold-rgb),0.2)' }}
-                >
-                  {letter === ' ' ? '\u00A0' : letter}
-                </motion.span>
-              ))}
-            </div>
+            <motion.h1
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.8, duration: 1.2, ease: 'easeOut' }}
+              className="z-[2] mb-3 w-56 max-w-[calc(100%-2rem)] sm:w-64"
+            >
+              <Image
+                src="/sentra-splash-wordmark.svg"
+                alt="Sentra Mi8"
+                width={299}
+                height={35}
+                loading="eager"
+                unoptimized
+                className="h-auto w-full"
+              />
+            </motion.h1>
 
             {/* ── Subtitle — typewriter reveal ── */}
             <div className="overflow-hidden mb-8 z-[2]">
@@ -864,7 +896,7 @@ export default function Dashboard() {
                 transition={{ delay: 1.2, duration: 0.8, ease: 'easeInOut' }}
                 className="overflow-hidden whitespace-nowrap"
               >
-                <p className="text-[10px] md:text-[11px] font-mono tracking-[0.5em] text-[var(--gold-primary)]" style={{ opacity: 0.8 }}>
+                <p className="text-[10px] md:text-[11px] font-medium text-[var(--gold-primary)]" style={{ opacity: 0.8 }}>
                   GLOBAL INTELLIGENCE PLATFORM
                 </p>
               </motion.div>
@@ -896,7 +928,7 @@ export default function Dashboard() {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: [0, 1, 1, 0] }}
                     transition={{ delay: stage.delay, duration: 0.75, times: [0, 0.1, 0.82, 1] }}
-                    className="absolute text-[9px] font-mono tracking-[0.25em]"
+                    className="absolute text-[9px]"
                     style={{ color: i === 3 ? 'var(--cyan-primary)' : 'var(--text-muted)' }}
                   >
                     {stage.text}
@@ -1063,7 +1095,7 @@ export default function Dashboard() {
 
 
       {/* ── NEW SIDEBAR (Root Level) ── */}
-      {showLayers && !isMobile && <LayerPanel data={data} activeLayers={activeLayers} setActiveLayers={setActiveLayers} theme={sentraTheme} setTheme={setSentraTheme} />}
+      {showLayers && !isMobile && <LayerPanel data={data} activeLayers={activeLayers} setActiveLayers={setActiveLayers} theme={sentraTheme} setTheme={setSentraTheme} cableLayer={cableLayer} onRetryCables={retryCables} />}
 
 
 
@@ -1314,7 +1346,7 @@ export default function Dashboard() {
                           <div><div className="hud-label" style={{fontSize:'6px'}}>NUC</div><div className="hud-value text-[9px]" style={{color:'var(--accent-nuclear)'}}>{(data.infrastructure?.length||0)}</div></div>
                         </div>
                       </div>
-                      <LayerPanel data={data} activeLayers={activeLayers} setActiveLayers={setActiveLayers} isMobile={true} theme={sentraTheme} setTheme={setSentraTheme} adminAvailable={adminAvailable} />
+                      <LayerPanel data={data} activeLayers={activeLayers} setActiveLayers={setActiveLayers} isMobile={true} theme={sentraTheme} setTheme={setSentraTheme} adminAvailable={adminAvailable} cableLayer={cableLayer} onRetryCables={retryCables} />
                       <div className="mt-8">
                         <ViewPresets onNavigate={(lat, lng, zoom) => { setFlyToLocation({ lat, lng, ts: Date.now() }); setMapView(v => ({ ...v, zoom })); setMobilePanel(null); }} />
                       </div>

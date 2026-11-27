@@ -73,6 +73,8 @@ Sentra Mi8 is a production-grade OSINT platform that provides situational awaren
 └─────────────────────────────────────────────────┘
 ```
 
+See the [runtime state-machine inventory](docs/runtime-state-machines.md) for workflow owners, failure and recovery paths, and the recommended first change.
+
 ---
 
 ## Features
