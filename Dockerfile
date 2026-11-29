@@ -1,19 +1,29 @@
-FROM node:22-alpine AS deps
+FROM node:22-alpine3.24 AS node-base
+
+FROM node-base AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 
-FROM node:22-alpine AS builder
+FROM node-base AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build
 
-FROM node:22-alpine AS runner
+FROM alpine:3.24 AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 
-RUN addgroup --system --gid 1001 nodejs && \
+# Match the build stage's musl base and copy Node without its package managers.
+COPY --from=node-base /usr/local/bin/node /usr/local/bin/node
+RUN apk add --no-cache \
+      libatomic \
+      libstdc++ \
+      'libcrypto3>=3.5.9-r1' \
+      'libssl3>=3.5.9-r1' \
+      'zlib>=1.4-r0' && \
+    addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 nextjs
 
 COPY --from=builder /app/public ./public
