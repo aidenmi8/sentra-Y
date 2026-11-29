@@ -13,7 +13,7 @@
     "test:evidence-bundle": "node scripts/test-evidence-bundle.mjs",
     "test:evidence-change": "node scripts/test-evidence-change.mjs",
     "test:branding": "node scripts/check-branding.mjs",
-    "test:iptv": "node scripts/test-iptv-parser.mjs",
+    "test:iptv": "node scripts/test-iptv-parser.mjs && node --test scripts/test-iptv-playlist.mjs",
     "test:ais": "node scripts/test-ais-parser.mjs",
     "test:entity-intel": "node scripts/test-entity-intel.mjs",
     "test:provider-health": "node scripts/test-provider-health.mjs",

@@ -33,7 +33,7 @@ Source audit of Sentra Mi8 at `6df249a`. A lifecycle belongs here when the resul
 | Worldwide camera browser | Open -> fetch for a bounding box when the list is empty; refresh uses the current view. Results are then filtered locally, with per-thumbnail fallback. A position-only result locates the map; a still opens the camera viewer; other playable results open a stream. | [Dashboard](../src/app/page.tsx), `loadWorldCameras`; [camera browser](../src/components/CameraBrowser.tsx) |
 | Camera viewer | Select camera -> resolve stream or still. Still sources refresh on a timer. FL511 resolves a proxy playlist; NY511 cameras with playable direct HLS do not use that resolution path. HLS uses supported player/native paths with still, retry, or unavailable fallbacks as applicable. Camera changes reset playback flags. | [Camera viewer](../src/components/CameraViewer.tsx), `fl511Resolving`, `hlsFailed`, `refreshKey` |
 | Live stream overlay | Select feed -> choose iframe, video, HLS, or external-only; browser/player failure can fall back to the external link. A closed/replaced stream cleans up its player. The selected camera and live stream are independent in the shell. | [Dashboard](../src/app/page.tsx), `openLiveFeed`; [stream player](../src/components/LiveStreamPlayer.tsx) |
-| IPTV countries and channels | Enter Feeds -> load supported countries -> load selected locale country or fallback -> populated, empty, or error. Manual refresh is separate from first load, can return stale with a warning, and search filters the current list locally. Channel response commits are not keyed to the latest selection. | [Alerts](../src/components/LiveAlerts.tsx), `loadIptvChannels`; [IPTV library](../src/lib/iptv.ts) |
+| IPTV countries and channels (explicit playlist) | Country directory resolves locale or fallback separately. Enter Feeds or switch country -> load current playlist -> ready, empty, stale, or failed. Refresh keeps the selected country's last usable list; superseded attempts cannot publish. Search filters the current list locally. | [Alerts](../src/components/LiveAlerts.tsx); [playlist lifecycle](../src/lib/iptv-playlist.ts), `createIptvPlaylist`; [IPTV provider library](../src/lib/iptv.ts) |
 | Provider admin UI | Shell checks whether local admin/evidence actions are available. Admin load -> editable drafts -> save or clear -> redacted statuses and notice or error. A missing UI link is not the server authorization check. | [Dashboard](../src/app/page.tsx), availability checks; [provider admin page](../src/app/admin/providers/page.tsx) |
 
 ## Server, streams, and deployment
@@ -55,12 +55,29 @@ Source audit of Sentra Mi8 at `6df249a`. A lifecycle belongs here when the resul
 ## Findings that drive the decision
 
 1. **Layer activation conflates attempted with loaded.** `page.tsx` adds to `layerFetchedRef` immediately, even when `fetchEndpoint` returns early because the document is hidden. Non-2xx responses and thrown requests also leave the flag set. For one-shot layers such as cables or CCTV, off/on does not retry in the same session. A successful unrelated feed can set the global indicator to `connected` while the selected layer is blank. In addition, transport success is not feed success: `/api/earthquakes` can send HTTP 200 with an error and an empty list.
-2. **Some completions do not belong to the currently selected target.** IPTV, search, dossiers, and graph expansion can commit after the selection has changed. For example, root B can reset the graph while a request for root A is pending; A's completion still calls `mergeGraph` and sets shared loading/error state. This is a source-derived race, not a measured incident. Track and photo effects already show a partial pattern for rejecting old selections.
+2. **Some completions overwrite the current selection.** Before the IPTV fix, a simulated browser test held the US request, switched to the Dominican Republic, then released the US response after the Dominican list rendered. The late US result replaced the channels without changing the selector. The IPTV playlist now guards that transition. Search, dossiers, and graph expansion still have similar ownership gaps by source inspection; they were not reproduced in this pass.
 3. **Navigation has mixed ownership.** The Recon button closes markets and alerts, while its keyboard shortcut flips only Recon. Camera and DR panel buttons close a broader set. Don't make panels globally exclusive without first identifying combinations people intentionally use.
 
 ## Decision: one testable lifecycle at a time
 
-Keep all runtime behavior unchanged in this audit. For the first implementation, make **only the cable layer's request lifecycle** explicit in TypeScript. It has a scoped entry point and already receives stale/degraded metadata, so it can exercise recovery without rewriting aviation, maritime, or the map renderer. Do not introduce a state-machine dependency or an app-wide store. Independent UI toggles and already-explicit domain classifications can stay where they are.
+The first implementation made **only the Subsea request lifecycle** explicit. IPTV reused its testing approach, not its state machine: one unkeyed geometry snapshot has different semantics from a playlist whose identity changes with the selected country. Do not introduce a state-machine dependency or an app-wide store. Independent toggles and already-explicit domain states can stay where they are.
+
+### Implemented slice: IPTV country selection
+
+The IPTV playlist has one owner in the Feeds panel. A request belongs to both its country and a particular load or refresh attempt. Only the current attempt can update the list, timestamp, warning, error, and loading indicators. Superseded work is canceled and its completion is ignored. Country-directory loading is separate.
+
+| Event / condition | Acceptance check |
+| --- | --- |
+| Slow US load -> switch to Dominican Republic -> US settles last | The Dominican list, timestamp, and status stay intact whether the old request succeeds or fails. |
+| Same-country refresh with a usable list | Keep the current list and its timestamp while refreshing. If refresh fails, keep it and say the refresh failed. Never show it under another country. |
+| Confirmed empty, stale server fallback, or cold failure | Show distinct outcomes; a failed or stale fetch is not proof that no channels exist. |
+| Newer same-country attempt or closing the panel | An obsolete request cannot settle the current loading state or restore an old list. |
+
+**UX:** no wrong-country channels or misleading empty screens. **DX:** one place controls request ownership and failure handling. **AX:** the transition cases above become deterministic tests, with no live provider needed to reproduce them.
+
+`npm run test:iptv` checks the parser and playlist transitions with controlled responses. A browser check repeated the delayed-country scenario and verified the retained list and timestamp after a failed refresh, then selected a channel in the existing viewer. The country fallback, refresh parameter, API/cache contracts, playback code, verified broadcasts, and map layers were not changed. Treat graph request ownership as a separate follow-up; the graph supports concurrent node expansion within one selected root, so it is not a straight copy of IPTV.
+
+### Completed pilot: Subsea
 
 | Event / condition | Intended pilot behavior |
 | --- | --- |

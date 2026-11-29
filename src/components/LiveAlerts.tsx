@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -9,6 +9,8 @@ import {
   RefreshCw, PlayCircle, Tv
 } from 'lucide-react';
 import type { LiveFeedMode } from '@/components/LiveStreamPlayer';
+import type { IptvChannel, IptvCountry } from '@/lib/iptv';
+import { createIptvPlaylist, initialIptvPlaylist } from '@/lib/iptv-playlist';
 
 interface LiveFeedOptions {
   mode?: LiveFeedMode;
@@ -58,24 +60,7 @@ interface AlertItem {
   category?: string;
 }
 
-interface IptvCountry {
-  name: string;
-  code: string;
-  languages: string[];
-  flag: string;
-}
-
-interface IptvChannel {
-  id: string;
-  name: string;
-  countryCode: string;
-  logo?: string;
-  group: string;
-  streamUrl: string;
-  streamType: LiveFeedMode;
-  source: 'iptv-org';
-  sourceUrl: string;
-}
+const EMPTY_IPTV_CHANNELS: readonly IptvChannel[] = [];
 
 // Severity encoding — identical in both themes so red always means critical.
 const RISK_COLORS: Record<string, string> = {
@@ -137,14 +122,17 @@ export default function LiveAlerts({ data, onLocate, onWatchFeed }: LiveAlertsPr
   const [filter, setFilter] = useState<'all' | 'news' | 'quakes' | 'feeds'>('all');
   const [mounted, setMounted] = useState(false);
   const [iptvCountries, setIptvCountries] = useState<IptvCountry[]>([]);
-  const [iptvCountry, setIptvCountry] = useState(getDefaultCountry);
-  const [iptvChannels, setIptvChannels] = useState<IptvChannel[]>([]);
+  const [iptvCountryError, setIptvCountryError] = useState<string | null>(null);
+  const [initialCountry] = useState(getDefaultCountry);
+  const [iptvPlaylist, setIptvPlaylist] = useState(() => initialIptvPlaylist(initialCountry));
   const [iptvSearch, setIptvSearch] = useState('');
-  const [iptvLoading, setIptvLoading] = useState(false);
-  const [iptvRefreshing, setIptvRefreshing] = useState(false);
-  const [iptvError, setIptvError] = useState<string | null>(null);
-  const [iptvUpdatedAt, setIptvUpdatedAt] = useState<string | null>(null);
-  const loadedCountryRef = useRef<string | null>(null);
+  const playlistRef = useRef<ReturnType<typeof createIptvPlaylist> | null>(null);
+  const iptvCountry = iptvPlaylist.country;
+  const iptvChannels = iptvPlaylist.snapshot?.channels ?? EMPTY_IPTV_CHANNELS;
+  const iptvLoading = iptvPlaylist.phase === 'loading';
+  const iptvRefreshing = iptvPlaylist.phase === 'refreshing';
+  const iptvUpdatedAt = iptvPlaylist.snapshot?.timestamp;
+  const iptvNotice = iptvPlaylist.notice ?? iptvCountryError;
 
   useEffect(() => {
     const id = window.setTimeout(() => setMounted(true), 0);
@@ -152,52 +140,37 @@ export default function LiveAlerts({ data, onLocate, onWatchFeed }: LiveAlertsPr
   }, []);
 
   useEffect(() => {
+    const picker = createIptvPlaylist(initialCountry, setIptvPlaylist);
+    playlistRef.current = picker;
+    return () => {
+      picker.dispose();
+      playlistRef.current = null;
+    };
+  }, [initialCountry]);
+
+  useEffect(() => {
     let cancelled = false;
     fetch('/api/iptv/countries', { cache: 'no-store' })
       .then((res) => res.ok ? res.json() : Promise.reject(new Error(`countries ${res.status}`)))
       .then((payload) => {
         if (cancelled) return;
-        const countries = Array.isArray(payload.countries) ? payload.countries : [];
+        const countries: IptvCountry[] = Array.isArray(payload.countries) ? payload.countries : [];
         setIptvCountries(countries);
-        if (!countries.some((country: IptvCountry) => country.code === iptvCountry)) {
-          setIptvCountry(countries.some((country: IptvCountry) => country.code === 'US') ? 'US' : countries[0]?.code || 'US');
+        setIptvCountryError(null);
+        if (!countries.some((country) => country.code === iptvCountry)) {
+          const fallback = countries.some((country) => country.code === 'US') ? 'US' : countries[0]?.code || 'US';
+          void playlistRef.current?.select(fallback, iptvCountry);
         }
       })
       .catch((error) => {
-        if (!cancelled) setIptvError(error instanceof Error ? error.message : 'Unable to load IPTV countries');
+        if (!cancelled) setIptvCountryError(error instanceof Error ? error.message : 'Unable to load IPTV countries');
       });
     return () => { cancelled = true; };
   }, [iptvCountry]);
 
-  const loadIptvChannels = useCallback(async (country: string, refresh = false) => {
-    if (!refresh && loadedCountryRef.current === country) return;
-    setIptvError(null);
-    setIptvLoading(!refresh);
-    setIptvRefreshing(refresh);
-    try {
-      const res = await fetch(`/api/iptv/channels?country=${encodeURIComponent(country)}${refresh ? '&refresh=1' : ''}`, { cache: 'no-store' });
-      const payload = await res.json();
-      if (!res.ok) throw new Error(payload.error || `channels ${res.status}`);
-      setIptvChannels(Array.isArray(payload.channels) ? payload.channels : []);
-      setIptvUpdatedAt(payload.timestamp || new Date().toISOString());
-      loadedCountryRef.current = country;
-      if (payload.warning) setIptvError(payload.warning);
-    } catch (error) {
-      setIptvChannels([]);
-      setIptvError(error instanceof Error ? error.message : 'Unable to load IPTV channels');
-    } finally {
-      setIptvLoading(false);
-      setIptvRefreshing(false);
-    }
-  }, []);
-
   useEffect(() => {
-    if (filter !== 'feeds') return;
-    const id = window.setTimeout(() => {
-      void loadIptvChannels(iptvCountry);
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [filter, iptvCountry, loadIptvChannels]);
+    void playlistRef.current?.setActive(filter === 'feeds');
+  }, [filter]);
 
   const alerts: AlertItem[] = [];
 
@@ -295,7 +268,10 @@ export default function LiveAlerts({ data, onLocate, onWatchFeed }: LiveAlertsPr
               {(['all', 'news', 'quakes', 'feeds'] as const).map(f => (
                 <button
                   key={f}
-                  onClick={() => setFilter(f)}
+                  onClick={() => {
+                    if (f !== 'feeds') void playlistRef.current?.setActive(false);
+                    setFilter(f);
+                  }}
                   className={`px-3 py-1.5 rounded text-[10px] font-mono tracking-wider transition-all ${filter === f ? 'bg-[var(--cyan-primary)]/20 text-[var(--cyan-primary)] border border-[var(--cyan-primary)]/50' : 'text-[var(--text-dim)] border border-transparent hover:text-[var(--text-primary)] hover:bg-[var(--surface-3)]'}`}
                 >
                   {f.toUpperCase()}
@@ -316,11 +292,7 @@ export default function LiveAlerts({ data, onLocate, onWatchFeed }: LiveAlertsPr
                     </div>
                     <select
                       value={iptvCountry}
-                      onChange={(event) => {
-                        loadedCountryRef.current = null;
-                        setIptvChannels([]);
-                        setIptvCountry(event.target.value);
-                      }}
+                      onChange={(event) => void playlistRef.current?.select(event.target.value)}
                       className="w-full bg-black/40 border border-[var(--surface-3)] rounded px-2 py-2 text-[10px] font-mono text-[var(--text-primary)] outline-none focus:border-[var(--cyan-primary)]"
                     >
                       {iptvCountries.length === 0 && <option value={iptvCountry}>{iptvCountry}</option>}
@@ -339,9 +311,9 @@ export default function LiveAlerts({ data, onLocate, onWatchFeed }: LiveAlertsPr
                         className="w-full bg-black/40 border border-[var(--surface-3)] rounded pl-7 pr-2 py-2 text-[10px] font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--cyan-primary)]"
                       />
                     </div>
-                    {iptvError && (
-                      <div className="text-[9px] font-mono text-amber-300/80 border border-amber-500/20 bg-amber-500/10 rounded px-2 py-1">
-                        {iptvError}
+                    {iptvNotice && (
+                      <div role="status" className="text-[9px] font-mono text-amber-300/80 border border-amber-500/20 bg-amber-500/10 rounded px-2 py-1">
+                        {iptvNotice}
                       </div>
                     )}
                     {iptvUpdatedAt && (
@@ -376,10 +348,14 @@ export default function LiveAlerts({ data, onLocate, onWatchFeed }: LiveAlertsPr
 
                   <div className="space-y-2">
                     <div className="text-[9px] font-mono text-[var(--text-dim)] tracking-widest">IPTV-ORG COUNTRY CHANNELS</div>
-                    {iptvLoading ? (
+                    {iptvLoading || iptvPlaylist.phase === 'idle' || (iptvRefreshing && !iptvPlaylist.snapshot) ? (
                       <div className="text-center py-6 text-[10px] font-mono text-[var(--text-muted)]">LOADING IPTV CHANNELS...</div>
                     ) : filteredIptvChannels.length === 0 ? (
-                      <div className="text-center py-6 text-[10px] font-mono text-[var(--text-muted)]">NO IPTV CHANNELS FOUND</div>
+                      <div className="text-center py-6 text-[10px] font-mono text-[var(--text-muted)]">
+                        {iptvChannels.length ? 'NO MATCHING IPTV CHANNELS'
+                          : iptvPlaylist.phase === 'failed' || iptvPlaylist.phase === 'stale' ? 'IPTV CHANNELS UNAVAILABLE'
+                            : 'NO IPTV CHANNELS FOUND'}
+                      </div>
                     ) : (
                       filteredIptvChannels.map((channel) => (
                         <button
@@ -411,7 +387,7 @@ export default function LiveAlerts({ data, onLocate, onWatchFeed }: LiveAlertsPr
                       ))
                     )}
                     <button
-                      onClick={() => loadIptvChannels(iptvCountry, true)}
+                      onClick={() => void playlistRef.current?.refresh()}
                       disabled={iptvRefreshing || iptvLoading}
                       className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded border border-[var(--surface-3)] bg-black/30 text-[9px] font-mono tracking-widest text-[var(--text-primary)] hover:border-[var(--cyan-primary)] hover:text-[var(--cyan-primary)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                     >
