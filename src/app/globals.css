@@ -366,7 +366,14 @@ html, body {
    ═══════════════════════════════════════════════════════════════ */
 .maplibregl-popup-content { background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; }
 .maplibregl-popup-tip { display: none !important; }
-.maplibregl-ctrl-attrib { display: none !important; }
+.maplibregl-map .maplibregl-ctrl-bottom-right { right: 12px; bottom: 28px; }
+.maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib { background: rgba(11, 18, 27, 0.88); color: #c0ced6; }
+.maplibregl-map .maplibregl-ctrl-attrib a { color: #a7c5d1; }
+.maplibregl-map .maplibregl-ctrl-attrib-button { filter: invert(1); }
+@media (max-width: 768px), (max-height: 500px) and (max-width: 1024px) {
+  .maplibregl-map .maplibregl-ctrl-bottom-right { bottom: calc(46px + env(safe-area-inset-bottom, 0px)); }
+  .maplibregl-map .maplibregl-ctrl-attrib { max-width: calc(100vw - 40px); white-space: normal; }
+}
 .maplibregl-popup-close-button { color: var(--text-muted) !important; font-size: 16px !important; padding: 4px 8px !important; }
 .maplibregl-popup-close-button:hover { color: var(--gold-primary) !important; }
 

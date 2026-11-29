@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useCallback, memo } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { createBasemapStyle, STREET_MIN_ZOOM, STREET_SOURCE, streetLayers, streetSource } from '@/lib/basemap';
 
 interface SentraMapProps {
   data: any;
@@ -81,6 +82,7 @@ function SentraMap({ data, activeLayers, onEntityClick, onMouseCoords, onRightCl
   const mapRef = useRef<maplibregl.Map | null>(null);
   const popupRef = useRef<maplibregl.Popup | null>(null);
   const initialViewRef = useRef(initialView);
+  const initialProjectionRef = useRef(projection);
   const [mapReady, setMapReady] = useState(false);
   const prevStyleRef = useRef(mapStyle);
 
@@ -192,24 +194,14 @@ function SentraMap({ data, activeLayers, onEntityClick, onMouseCoords, onRightCl
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
     
-    // Select basemap style
-    const styleUrl = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
     const startView = initialViewRef.current;
 
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style: styleUrl,
+      style: createBasemapStyle(initialProjectionRef.current),
       center: [startView.lng, startView.lat], zoom: startView.zoom, minZoom: 1.5, maxZoom: 18,
-      attributionControl: false,
+      attributionControl: { customAttribution: 'Made with Natural Earth' },
       maxPitch: 85,
-      transformRequest: (url: string) => {
-        // Route all CARTO CDN requests through the internal Next.js proxy API
-        if (url.includes('cartocdn.com')) {
-          const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
-          return { url: `${baseUrl}/api/proxy-tiles?url=${encodeURIComponent(url)}` };
-        }
-        return { url };
-      },
     });
 
     map.on('load', () => {
@@ -672,6 +664,15 @@ function SentraMap({ data, activeLayers, onEntityClick, onMouseCoords, onRightCl
       }, paint: { 'text-color': ['match', ['get','type'], 'military','#FF3D3D', 'tanker','#FF9500', '#00E5FF'], 'text-halo-color': '#000', 'text-halo-width': 1 }});
 
       setMapReady(true);
+
+      // Remote street detail must never gate the first globe or replace the overlay sources.
+      const addStreetDetail = () => {
+        if (map.getZoom() < STREET_MIN_ZOOM || map.getSource(STREET_SOURCE)) return;
+        map.addSource(STREET_SOURCE, streetSource);
+        for (const layer of streetLayers) map.addLayer(layer, 'conflict-icons');
+      };
+      map.on('zoomend', addStreetDetail);
+      addStreetDetail();
     });
 
     // Events
@@ -1677,7 +1678,7 @@ function SentraMap({ data, activeLayers, onEntityClick, onMouseCoords, onRightCl
     }
   }, [mapReady, mapStyle]);
 
-  return <div ref={containerRef} className="absolute inset-0 w-full h-full" />;
+  return <div ref={containerRef} data-map-ready={mapReady} className="absolute inset-0 w-full h-full" />;
 }
 
 export default memo(SentraMap);
