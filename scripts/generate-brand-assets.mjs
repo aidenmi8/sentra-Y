@@ -1,5 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
+import sharp from 'sharp';
 
 const GOLD = [212, 175, 55, 255];
 const CYAN = [0, 229, 255, 255];
@@ -177,17 +178,23 @@ function icoFromPng(pngBytes) {
   return Buffer.concat([header, pngBytes]);
 }
 
-writeFileSync('public/favicon-16x16.png', icon(16));
-const favicon32 = icon(32);
+const tabIcon = 'public/sentra-tab-icon.svg';
+const favicon16 = await sharp(tabIcon).resize(16, 16).png().toBuffer();
+const favicon32 = await sharp(tabIcon).resize(32, 32).png().toBuffer();
+writeFileSync('public/favicon-16x16.png', favicon16);
 writeFileSync('public/favicon-32x32.png', favicon32);
 writeFileSync('public/favicon.ico', icoFromPng(favicon32));
-writeFileSync('public/apple-touch-icon.png', icon(180));
-writeFileSync('public/android-chrome-192x192.png', icon(192));
-writeFileSync('public/icon-192.png', icon(192));
-const icon512 = icon(512);
-writeFileSync('public/android-chrome-512x512.png', icon512);
-writeFileSync('public/sentra-mi8-icon.png', icon512);
-writeFileSync('public/casaos-icon.png', icon512);
-writeFileSync('public/og-image.png', ogImage());
 
-console.log('Generated Sentra Mi8 brand assets.');
+if (process.argv.includes('--favicon-only')) {
+  console.log('Generated Sentra Mi8 favicon fallbacks.');
+} else {
+  writeFileSync('public/apple-touch-icon.png', icon(180));
+  writeFileSync('public/android-chrome-192x192.png', icon(192));
+  writeFileSync('public/icon-192.png', icon(192));
+  const icon512 = icon(512);
+  writeFileSync('public/android-chrome-512x512.png', icon512);
+  writeFileSync('public/sentra-mi8-icon.png', icon512);
+  writeFileSync('public/casaos-icon.png', icon512);
+  writeFileSync('public/og-image.png', ogImage());
+  console.log('Generated Sentra Mi8 brand assets.');
+}

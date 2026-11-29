@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Sentra Mi8">
+  <defs>
+    <linearGradient id="silver" x1="88" y1="0" x2="13" y2="65" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f5f3f4"/>
+      <stop offset="1" stop-color="#989798"/>
+    </linearGradient>
+    <linearGradient id="graphite" x1="85" y1="61" x2="19" y2="115" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8b898a"/>
+      <stop offset="1" stop-color="#4b4c4e"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="23" fill="#0a0a0a"/>
+  <g transform="translate(19 11) scale(.92)">
+    <path fill="url(#silver)" d="M60 0h38L37 61H0Z"/>
+    <path fill="url(#graphite)" d="M61 61h37l-55 54H7Z"/>
+  </g>
+</svg>
