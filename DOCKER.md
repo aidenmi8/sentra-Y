@@ -17,6 +17,9 @@ Use `docker-compose.local.yml` when you want to build this checkout and run the
 Next.js app locally without the auxiliary nginx cache, intel service, or
 external networks used by the full self-hosting stack.
 
+The app uses Next.js's Webpack mode for development and production builds
+because Turbopack cannot resolve MapLibre v6's dynamic worker URL in this setup.
+
 ```bash
 git clone https://github.com/aidenmi8/sentra-Y.git
 cd sentra-Y
@@ -36,9 +39,9 @@ What the local compose file does:
 - **`image: sentra-mi8:local`** — tags the image built from this checkout.
 - **`container_name: sentra-mi8-local`** — avoids colliding with another local
   dashboard container.
-- **`ports: ${LOCAL_SENTRA_MI8_PORT:-${LOCAL_OSIRIS_PORT:-3005}}:3000`** —
-  publishes the app on host port
-  `3005` by default while the container continues listening on `3000`.
+- **`ports: 127.0.0.1:${LOCAL_SENTRA_MI8_PORT:-${LOCAL_OSIRIS_PORT:-3005}}:3000`** —
+  publishes the app on the host loopback interface only. The host port defaults
+  to `3005` while the container continues listening on `3000`.
 - **`env_file: .env` (`required: false`)** — if `.env` exists, values are
   injected into the container; if it is missing, Sentra Mi8 still starts with the
   keyless feeds.
@@ -52,6 +55,24 @@ curl -fsS http://localhost:3010/api/provider-health
 ```
 
 Deprecated compatibility alias: `LOCAL_OSIRIS_PORT`.
+
+### Tailnet-only HTTPS
+
+Run [Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve) on the
+Docker host after verifying the local app. Enable MagicDNS and HTTPS certificates
+for your tailnet first. Check that port `443` isn't already used by another
+Serve or Funnel configuration:
+
+```bash
+tailscale serve status
+tailscale funnel status
+tailscale serve --bg --https=443 http://127.0.0.1:3005
+```
+
+Open the `https://<device>.<tailnet>.ts.net` URL printed by Serve, without
+`:3005`, from a tailnet device allowed by your access policy. Keep the Docker
+port bound to loopback and do not enable Funnel. If you need to remove this
+proxy, run `tailscale serve --https=443 off` on the Docker host.
 
 Common local commands:
 

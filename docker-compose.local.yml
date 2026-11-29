@@ -8,7 +8,7 @@ services:
       dockerfile: Dockerfile
     container_name: sentra-mi8-local
     ports:
-      - "${LOCAL_SENTRA_MI8_PORT:-${LOCAL_OSIRIS_PORT:-3005}}:3000"
+      - "127.0.0.1:${LOCAL_SENTRA_MI8_PORT:-${LOCAL_OSIRIS_PORT:-3005}}:3000"
     env_file:
       - path: .env
         required: false

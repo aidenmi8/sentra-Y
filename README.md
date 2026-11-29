@@ -159,7 +159,9 @@ curl -fsS http://localhost:3005/api/provider-health
 ```
 
 Open [http://localhost:3005](http://localhost:3005). The local container is
-named `sentra-mi8-local` and the image is tagged `sentra-mi8:local`.
+named `sentra-mi8-local` and the image is tagged `sentra-mi8:local`. The local
+port is loopback-only. For private remote access, see
+[Tailnet-only HTTPS](DOCKER.md#tailnet-only-https).
 To use another host port, set `LOCAL_SENTRA_MI8_PORT`, for example:
 
 ```bash

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback, memo } from 'react';
-import maplibregl from 'maplibre-gl';
+import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { createBasemapStyle, STREET_MIN_ZOOM, STREET_SOURCE, streetLayers, streetSource } from '@/lib/basemap';
 
@@ -196,6 +196,7 @@ function SentraMap({ data, activeLayers, onEntityClick, onMouseCoords, onRightCl
     
     const startView = initialViewRef.current;
 
+    maplibregl.setWorkerUrl(new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url).toString());
     const map = new maplibregl.Map({
       container: containerRef.current,
       style: createBasemapStyle(initialProjectionRef.current),

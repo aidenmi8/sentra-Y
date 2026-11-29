@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
     "test": "npm run test:branding && npm run test:iptv && npm run test:ais && npm run test:entity-intel && npm run test:provider-health && npm run test:opensky && npm run test:aircraft-intel && npm run test:aircraft-intel-wiring && npm run test:splash-timing && npm run test:default-map-view && npm run test:cables && npm run test:provider-admin && npm run test:cameras && npm run test:fl511 && npm run test:ny511 && npm run test:dr-news && npm run test:dr-evidence && npm run test:evidence-signing && npm run test:evidence-bundle && npm run test:evidence-change && npm run test:typecheck",
@@ -39,15 +39,15 @@
     "google-libphonenumber": "^3.2.44",
     "hls.js": "^1.6.16",
     "lucide-react": "^1.14.0",
-    "maplibre-gl": "^5.24.0",
-    "next": "16.2.6",
+    "maplibre-gl": "^6.20.0",
+    "next": "16.4.6",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "react-force-graph-2d": "^1.29.1",
     "react-map-gl": "^8.1.1",
     "rss-parser": "^3.13.0",
     "satellite.js": "^7.0.0",
-    "sharp": "^0.34.5",
+    "sharp": "^0.35.6",
     "ws": "^8.21.0"
   },
   "devDependencies": {
@@ -58,7 +58,7 @@
     "@types/react-dom": "^19",
     "@types/ws": "^8.18.1",
     "eslint": "^9",
-    "eslint-config-next": "16.2.6",
+    "eslint-config-next": "16.4.6",
     "tailwindcss": "^4",
     "typescript": "^5"
   }
