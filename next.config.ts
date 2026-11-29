@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  // Bypass bundled compression until Next.js ships the CVE-2026-87776 fix.
+  compress: false,
   // Lets a production build run to an isolated dir (NEXT_DIST_DIR=.next-verify)
   // without clobbering a concurrently-running `next dev` server's `.next`.
   distDir: process.env.NEXT_DIST_DIR || '.next',
