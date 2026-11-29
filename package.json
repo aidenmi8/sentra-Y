@@ -15,7 +15,7 @@
     "test:branding": "node scripts/check-branding.mjs",
     "test:iptv": "node scripts/test-iptv-parser.mjs && node --test scripts/test-iptv-playlist.mjs",
     "test:ais": "node scripts/test-ais-parser.mjs",
-    "test:entity-intel": "node scripts/test-entity-intel.mjs",
+    "test:entity-intel": "node scripts/test-entity-intel.mjs && node --test scripts/test-entity-expansion-session.mjs",
     "test:provider-health": "node scripts/test-provider-health.mjs",
     "test:opensky": "node scripts/test-opensky-provider.mjs",
     "test:aircraft-intel": "node scripts/test-aircraft-intel.mjs",

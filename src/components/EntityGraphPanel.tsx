@@ -16,6 +16,7 @@ import {
   type AircraftTarget,
 } from '@/lib/aircraft-intel';
 import type { AircraftPhotoResult } from '@/lib/aircraft-photo';
+import { createEntityExpansionSession } from '@/lib/entity-expansion-session';
 import {
   buildVesselSnapshot,
   buildVesselSourceLinks,
@@ -133,12 +134,45 @@ function AircraftMetric({ label, value, accent = false }: { label: string; value
 }
 
 function EntityGraphPanel({ entity, onClose }: Props) {
-  const [graphData, setGraphData] = useState<GraphData>({ nodes: [], links: [] });
+  const [expanded, setExpanded] = useState(false);
+  // Callsigns can be reused by different aircraft.
+  const aircraftIdentity = entity?.type === 'aircraft'
+    ? String(entity.properties?.icao24 || entity.properties?.registration || '').trim().toLowerCase()
+    : '';
+  const sessionKey = JSON.stringify([entity?.type, entity?.id, aircraftIdentity]);
+
+  return (
+    <AnimatePresence>
+      <motion.div
+        initial={{ x: 500, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 500, opacity: 0 }}
+        transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+        className="fixed top-0 right-0 h-full z-[500] flex flex-col glass-panel"
+        style={{
+          width: expanded ? '60vw' : '480px', maxWidth: '90vw',
+          borderLeft: '1px solid var(--border-primary)',
+          borderRight: 'none',
+          borderTop: 'none',
+          borderBottom: 'none',
+          borderRadius: 0
+        }}
+      >
+        <EntityGraphSession key={sessionKey} entity={entity} onClose={onClose} expanded={expanded} onToggleExpanded={() => setExpanded(value => !value)} />
+      </motion.div>
+    </AnimatePresence>
+  );
+}
+
+function EntityGraphSession({ entity, onClose, expanded, onToggleExpanded }: Props & { expanded: boolean; onToggleExpanded: () => void }) {
+  const [root] = useState<EntityNode | null>(() => entity ? {
+    id: `${entity.type}:${entity.id}`, label: entity.label || entity.id,
+    type: entity.type as EntityNode['type'], properties: entity.properties,
+  } : null);
+  const [graphData, setGraphData] = useState<GraphData>(() => ({ nodes: root ? [root] : [], links: [] }));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [selectedNode, setSelectedNode] = useState<EntityNode | null>(null);
-  const [expanded, setExpanded] = useState(false);
+  const [selectedNode, setSelectedNode] = useState<EntityNode | null>(root);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
+  const expansionRef = useRef<ReturnType<typeof createEntityExpansionSession<GraphData>> | null>(null);
   const [aircraftSnapshot, setAircraftSnapshot] = useState<AircraftSnapshot | null>(null);
   const [aircraftRefreshError, setAircraftRefreshError] = useState<string | null>(null);
   const [aircraftPhoto, setAircraftPhoto] = useState<AircraftPhotoResult | null>(null);
@@ -168,37 +202,36 @@ function EntityGraphPanel({ entity, onClose }: Props) {
     return { nodes: Array.from(nodeMap.values()), links: merged };
   }, []);
 
-  const expandEntity = useCallback(async (type: string, id: string, properties?: Record<string, any>) => {
-    const key = `${type}:${id}`;
-    if (expandedIds.has(key)) return;
-    setLoading(true); setError(null);
-    try {
-      const params = new URLSearchParams({ type, id });
-      // Forward extra properties for aircraft/vessel resolution
-      if (properties?.registration) params.set('registration', properties.registration);
-      if (properties?.model) params.set('model', properties.model);
-      if (properties?.icao24) params.set('icao24', properties.icao24);
-      const res = await fetch(`/api/entity/expand?${params}`, { cache: 'no-store' });
-      if (!res.ok) { const b = await res.json().catch(() => ({})); throw new Error(b.error || `HTTP ${res.status}`); }
-      const data = await res.json();
+  useEffect(() => {
+    const session = createEntityExpansionSession<GraphData>(event => {
+      if (event.phase === 'loading') {
+        setLoading(true);
+        setError(null);
+        return;
+      }
+      setLoading(event.loading);
+      if (event.phase === 'failed') {
+        setError(event.error);
+        return;
+      }
+      const { data, key } = event;
       setGraphData(prev => mergeGraph(prev, { nodes: data.nodes || [], links: data.links || [] }));
       setExpandedIds(prev => new Set([...prev, key]));
-    } catch (e) { setError(e instanceof Error ? e.message : 'Expansion failed'); }
-    finally { setLoading(false); }
-  }, [expandedIds, mergeGraph]);
+    });
+    expansionRef.current = session;
+    return () => {
+      expansionRef.current = null;
+      session.dispose();
+    };
+  }, [mergeGraph]);
+
+  const expandEntity = useCallback((type: string, id: string, properties?: Record<string, any>) => {
+    void expansionRef.current?.expand(type, id, properties);
+  }, []);
 
   useEffect(() => {
-    if (!entity) return;
-    const root: EntityNode = {
-      id: `${entity.type}:${entity.id}`, label: entity.label || entity.id,
-      type: entity.type as EntityNode['type'], properties: entity.properties,
-    };
-    setGraphData({ nodes: [root], links: [] });
-    setExpandedIds(new Set());
-    setSelectedNode(root);
-    setError(null);
-    expandEntity(entity.type, entity.id, entity.properties);
-  }, [entity]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (entity) expandEntity(entity.type, entity.id, entity.properties);
+  }, [entity, expandEntity]);
 
   useEffect(() => {
     if (!entity || entity.type !== 'aircraft') {
@@ -210,10 +243,11 @@ function EntityGraphPanel({ entity, onClose }: Props) {
       return;
     }
 
-    let cancelled = false;
+    const controller = new AbortController();
+    const { signal } = controller;
     const target = aircraftTargetFromEntity(entity);
     queueMicrotask(() => {
-      if (!cancelled) {
+      if (!signal.aborted) {
         setAircraftSnapshot(buildAircraftSnapshot(target, null, null));
         setAircraftRefreshError(null);
       }
@@ -223,15 +257,15 @@ function EntityGraphPanel({ entity, onClose }: Props) {
       try {
         const icao = String(target.icao24 || '').trim();
         const [feedRes, lookupRes] = await Promise.all([
-          fetch('/api/flights', { cache: 'no-store' }),
+          fetch('/api/flights', { cache: 'no-store', signal }),
           icao
-            ? fetch(`/api/aircraft/lookup?icao24=${encodeURIComponent(icao)}`, { cache: 'no-store' })
+            ? fetch(`/api/aircraft/lookup?icao24=${encodeURIComponent(icao)}`, { cache: 'no-store', signal })
             : Promise.resolve(null),
         ]);
         if (!feedRes.ok) throw new Error(`HTTP ${feedRes.status}`);
         const feed = await feedRes.json();
         const lookup = lookupRes && lookupRes.ok ? await lookupRes.json() : null;
-        if (cancelled) return;
+        if (signal.aborted) return;
         setAircraftSnapshot((prev) => {
           const next = buildAircraftSnapshot(target, feed, prev);
           if (!lookup?.found) return next;
@@ -246,7 +280,7 @@ function EntityGraphPanel({ entity, onClose }: Props) {
         });
         setAircraftRefreshError(null);
       } catch (e) {
-        if (cancelled) return;
+        if (signal.aborted) return;
         setAircraftSnapshot(prev => buildAircraftSnapshot(target, null, prev));
         setAircraftRefreshError(e instanceof Error ? e.message : 'Refresh failed');
       }
@@ -255,7 +289,7 @@ function EntityGraphPanel({ entity, onClose }: Props) {
     refreshAircraft();
     const intervalId = window.setInterval(refreshAircraft, AIRCRAFT_REFRESH_MS);
     return () => {
-      cancelled = true;
+      controller.abort();
       window.clearInterval(intervalId);
     };
   }, [entity]);
@@ -276,25 +310,24 @@ function EntityGraphPanel({ entity, onClose }: Props) {
       return;
     }
 
-    let cancelled = false;
+    const controller = new AbortController();
+    const { signal } = controller;
     queueMicrotask(() => {
-      if (!cancelled) setAircraftPhotoLoading(true);
+      if (!signal.aborted) setAircraftPhotoLoading(true);
     });
-    fetch(`/api/aircraft/photo?${params}`, { cache: 'force-cache' })
+    fetch(`/api/aircraft/photo?${params}`, { cache: 'force-cache', signal })
       .then(res => res.ok ? res.json() : null)
       .then(data => {
-        if (!cancelled) setAircraftPhoto(data);
+        if (!signal.aborted) setAircraftPhoto(data);
       })
       .catch(() => {
-        if (!cancelled) setAircraftPhoto(null);
+        if (!signal.aborted) setAircraftPhoto(null);
       })
       .finally(() => {
-        if (!cancelled) setAircraftPhotoLoading(false);
+        if (!signal.aborted) setAircraftPhotoLoading(false);
       });
 
-    return () => {
-      cancelled = true;
-    };
+    return () => controller.abort();
   }, [
     aircraftSnapshot?.icao24,
     aircraftSnapshot?.registration,
@@ -450,20 +483,7 @@ function EntityGraphPanel({ entity, onClose }: Props) {
   const vesselStatusColor = vesselSnapshot?.stale ? '#FFB000' : '#26C6DA';
 
   return (
-    <AnimatePresence>
-      <motion.div
-        initial={{ x: 500, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 500, opacity: 0 }}
-        transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-        className="fixed top-0 right-0 h-full z-[500] flex flex-col glass-panel"
-        style={{
-          width: expanded ? '60vw' : '480px', maxWidth: '90vw',
-          borderLeft: '1px solid var(--border-primary)',
-          borderRight: 'none',
-          borderTop: 'none',
-          borderBottom: 'none',
-          borderRadius: 0
-        }}
-      >
+    <>
         <style>{`
           .scanline {
             position: absolute; inset: 0; pointer-events: none;
@@ -500,7 +520,7 @@ function EntityGraphPanel({ entity, onClose }: Props) {
             {loading && <Loader2 className="w-3.5 h-3.5 text-[var(--gold-primary)] animate-spin" />}
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={() => setExpanded(!expanded)} className="p-1 hover:bg-[var(--gold-primary)]/20 rounded transition-colors border border-transparent hover:border-[var(--gold-primary)]/40">
+            <button onClick={onToggleExpanded} className="p-1 hover:bg-[var(--gold-primary)]/20 rounded transition-colors border border-transparent hover:border-[var(--gold-primary)]/40">
               {expanded ? <Minimize2 className="w-3.5 h-3.5 text-[var(--gold-primary)]" /> : <Maximize2 className="w-3.5 h-3.5 text-[var(--gold-primary)]" />}
             </button>
             <button onClick={onClose} className="p-1 hover:bg-[var(--alert-red)]/20 rounded transition-colors border border-transparent hover:border-[var(--alert-red)]/40">
@@ -784,8 +804,7 @@ function EntityGraphPanel({ entity, onClose }: Props) {
             </div>
           ))}
         </div>
-      </motion.div>
-    </AnimatePresence>
+    </>
   );
 }
 
