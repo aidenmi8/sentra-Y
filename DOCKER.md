@@ -179,7 +179,7 @@ values or resolved private URLs.
 | Variable | Purpose | Required for |
 |----------|---------|--------------|
 | `GEMINI_API_KEY_1` ... `GEMINI_API_KEY_8` | Gemini key rotation | AI analyst and briefing routes |
-| `AIS_API_KEY` | aisstream.io WebSocket key | Live AIS vessel updates in `/api/maritime` |
+| `OPEN_WATERS_AIS_BBOXES` | Optional JSON list of `[minLat,minLon,maxLat,maxLon]` boxes | Override the [Open Waters AIS](https://openwaters.io/api/ais/) Caribbean defaults. Anonymous use needs no key and allows up to 100 square degrees total per stream. Invalid overrides disable the subscription. The old `AIS_API_KEY` is unused. |
 | `SCANNER_URL` | RECON scanner backend base URL | RECON toolkit |
 | `SCANNER_KEY` | Shared secret; **must equal the backend's `SENTRA_MI8_KEY`** | RECON toolkit |
 | `SDK_INGEST_KEY` | Shared write key | `/api/sdk/ingest` writes |

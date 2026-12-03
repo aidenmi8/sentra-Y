@@ -114,7 +114,7 @@ export function buildVesselSnapshot(
     beam: numeric(ship.beam),
     lastSeenAt: timestamp ? new Date(timestamp).toISOString() : '',
     stale: !live,
-    source: 'AISStream',
+    source: 'Open Waters AIS',
   };
 }
 

@@ -143,31 +143,37 @@ assert.equal(voyage.length, 180);
 assert.equal(voyage.beam, 24);
 assert.equal(voyage.eta, '08-23 14:00');
 
-const { AIS_WORLD_BOUNDING_BOXES, AIS_FEED_BOXES, AIS_FEED_IDS, aisBoxCovers, flagFromMmsi, evictOverflowMmsis } = ais;
+const { parseOpenWatersAisBoxes, normalizeOpenWatersAisEvent, mergeAisShipUpdate, flagFromMmsi, evictOverflowMmsis } = ais;
 assert.equal(flagFromMmsi(244183052), 'Netherlands');
-assert.deepEqual([...AIS_FEED_IDS].sort(), ['americas', 'europe', 'indopacific']);
-assert.equal(AIS_FEED_IDS.length, 3, 'AISStream allows 3 subscribed connections');
-assert.ok(AIS_WORLD_BOUNDING_BOXES.some((box) => aisBoxCovers(box, 51.9, 4.5)), 'Rotterdam must be inside a live AIS box');
-assert.ok(AIS_WORLD_BOUNDING_BOXES.some((box) => aisBoxCovers(box, 1.26, 103.84)), 'Singapore must be inside a live AIS box');
-assert.ok(AIS_WORLD_BOUNDING_BOXES.some((box) => aisBoxCovers(box, 18.4, -66.1)), 'Caribbean must be inside a live AIS box');
-assert.ok(AIS_FEED_BOXES.europe.some((box) => aisBoxCovers(box, 51.9, 4.5)), 'Europe feed must cover Rotterdam');
-assert.ok(AIS_FEED_BOXES.americas.some((box) => aisBoxCovers(box, 18.4, -66.1)), 'Americas feed must cover the Caribbean');
-assert.ok(AIS_FEED_BOXES.americas.some((box) => aisBoxCovers(box, -23.95, -46.31)), 'Americas feed must cover Santos');
-assert.ok(AIS_FEED_BOXES.indopacific.some((box) => aisBoxCovers(box, 19.07, 72.88)), 'Indo-Pacific feed must cover Mumbai');
-assert.ok(AIS_FEED_BOXES.indopacific.some((box) => aisBoxCovers(box, 26.57, 56.25)), 'Indo-Pacific feed must cover Hormuz');
-assert.ok(AIS_FEED_BOXES.indopacific.some((box) => aisBoxCovers(box, 1.26, 103.84)), 'Indo-Pacific feed must cover Singapore');
-assert.ok(AIS_FEED_BOXES.indopacific.some((box) => aisBoxCovers(box, 38.09, -28.23)), 'Indo-Pacific feed must cover the Azores / mid-Atlantic');
-assert.ok(AIS_FEED_BOXES.indopacific.some((box) => aisBoxCovers(box, 30.0, -160.0)), 'Indo-Pacific feed must cover the open North Pacific');
-assert.equal(
-  AIS_FEED_BOXES.europe.some((box) => aisBoxCovers(box, 19.07, 72.88)),
-  false,
-  'Europe feed must not also own Mumbai — that is what starved Asia',
-);
-assert.equal(
-  AIS_WORLD_BOUNDING_BOXES.some((box) => box[0][0] === -90 && box[0][1] === -180),
-  false,
-  'a single sampled world box is not used',
-);
+const defaultBoxes = parseOpenWatersAisBoxes();
+assert.equal(defaultBoxes.length, 2);
+assert.deepEqual(parseOpenWatersAisBoxes(JSON.stringify(defaultBoxes)), defaultBoxes);
+assert.deepEqual(parseOpenWatersAisBoxes('[[50,0,60,10]]'), [[50, 0, 60, 10]]);
+for (const invalid of ['[]', 'bad json', '[[1,2,0,3]]', '[[90,0,91,1]]', '[[0,0,1,"2"]]', '[[0,0,10,10],[10,0,11,1]]']) {
+  assert.equal(parseOpenWatersAisBoxes(invalid), null, `must reject ${invalid}`);
+}
+
+const positionEvent = {
+  type: 'event', mmsi: 366123456, msg_type: 'PositionReport',
+  time: '2026-12-02T21:42:47.321Z', lat: 18.47, lon: -69.88,
+  message: { Sog: 12.4, TrueHeading: 271 }, synthesized: true,
+};
+const position = normalizeOpenWatersAisEvent(positionEvent);
+assert.equal(position.timestamp, Date.parse(positionEvent.time));
+assert.equal(position.lat, 18.47);
+assert.equal(position.lng, -69.88);
+assert.equal(position.heading, 271);
+assert.equal(position.speed, 12.4);
+assert.equal(normalizeOpenWatersAisEvent({ ...positionEvent, time: 'invalid' }), null);
+assert.equal(normalizeOpenWatersAisEvent({ ...positionEvent, lat: 91 }), null);
+assert.equal(normalizeOpenWatersAisEvent({ type: 'welcome' }), null);
+assert.equal(normalizeOpenWatersAisEvent({ type: 'error' }), null);
+const identity = normalizeOpenWatersAisEvent({
+  ...positionEvent, msg_type: 'ShipStaticData', message: { Name: 'TEST VESSEL' },
+});
+assert.equal(identity.name, 'TEST VESSEL');
+assert.equal(identity.timestamp, undefined, 'static data must not refresh a position');
+assert.deepEqual(mergeAisShipUpdate(position, { ...position, lat: 17, timestamp: position.timestamp - 1 }), position);
 
 const denseEurope = Array.from({ length: 40 }, (_, i) => ({ mmsi: 1000 + i, lat: 52, lng: 4, timestamp: 1000 + i }));
 const lonelyGulf = [{ mmsi: 999001, lat: 26.5, lng: 56.2, timestamp: 1 }];
@@ -179,8 +185,9 @@ assert.ok(evicted.every((mmsi) => mmsi >= 1000 && mmsi < 1040));
 const maritimeSrc = readFileSync(resolve(root, 'src/app/api/maritime/route.ts'), 'utf8');
 assert.match(maritimeSrc, /perMessageDeflate:\s*true/);
 assert.match(maritimeSrc, /getProviderEnv\(\)/);
-assert.match(maritimeSrc, /AIS_FEED_BOXES/);
-assert.match(maritimeSrc, /connectAisFeed/);
+assert.match(maritimeSrc, /wss:\/\/ais\.openwaters\.io\/v1\/stream/);
+assert.match(maritimeSrc, /snapshot:\s*true/);
+assert.doesNotMatch(maritimeSrc, /AIS_API_KEY|stream\.aisstream\.io/);
 assert.match(maritimeSrc, /evictOverflowMmsis/);
 assert.equal(maritimeSrc.includes('[[-90, -180], [90, 180]]'), false);
 
@@ -281,4 +288,52 @@ assert.equal(normalizeAisMessage({
   },
 }), null);
 
-console.log('AIS parser tests passed.');
+const overview = await importTsModule('src/lib/ais-overview.ts');
+const { AIS_OVERVIEW_INTERVAL_MS, AIS_OVERVIEW_RETRY_MS, readAisOverviewPosition, formatAisPositionAge } = overview;
+const tileAt = 1_800_000_000_000;
+const overviewPosition = readAisOverviewPosition({
+  mmsi: 366123456, name: ' TEST VESSEL ', age_s: 125, source: 'aishub',
+}, [-69.88, 18.47], tileAt);
+assert.deepEqual(overviewPosition, {
+  mmsi: '366123456', name: 'TEST VESSEL', lat: 18.47, lng: -69.88, reportedAt: tileAt - 125_000, source: 'aishub',
+});
+assert.equal(readAisOverviewPosition({ mmsi: 366123456 }, [-69.88, 18.47], tileAt), null);
+assert.equal(readAisOverviewPosition({ mmsi: 366123456, age_s: 5 }, [181, 18.47], tileAt), null);
+assert.equal(readAisOverviewPosition({ mmsi: 366123456, age_s: AIS_OVERVIEW_INTERVAL_MS / 1000 + 1 }, [-69.88, 18.47], tileAt), null);
+assert.equal(formatAisPositionAge(overviewPosition.reportedAt, tileAt), '2m ago');
+assert.equal(formatAisPositionAge(overviewPosition.reportedAt, tileAt + AIS_OVERVIEW_INTERVAL_MS), '6h 2m ago');
+assert.equal(formatAisPositionAge(NaN, tileAt), 'Unknown');
+const newerPosition = { ...overviewPosition, lat: 18.48, reportedAt: tileAt };
+assert.deepEqual(overview.dedupeAisOverview([newerPosition, overviewPosition]), [newerPosition]);
+
+let now = tileAt;
+let loads = 0;
+let fail = false;
+const getOverview = overview.createAisOverviewCache(async () => {
+  loads++;
+  if (fail) throw new Error('tile unavailable');
+  return [overviewPosition];
+}, () => now);
+const [initial, concurrent] = await Promise.all([getOverview(), getOverview()]);
+assert.equal(loads, 1, 'concurrent clients share the same worldwide refresh');
+assert.deepEqual(initial, concurrent);
+assert.equal(initial.nextRefreshAt, tileAt + AIS_OVERVIEW_INTERVAL_MS);
+now = initial.nextRefreshAt - 1;
+assert.equal((await getOverview()).snapshot, initial.snapshot);
+assert.equal(loads, 1, 'no upstream refresh before six hours');
+now++;
+fail = true;
+const stale = await getOverview();
+assert.equal(loads, 2);
+assert.equal(stale.stale, true);
+assert.equal(stale.snapshot, initial.snapshot, 'keep last good snapshot if a tile fails');
+assert.equal(stale.nextRefreshAt, now + AIS_OVERVIEW_RETRY_MS);
+await getOverview();
+assert.equal(loads, 2, 'failed fetches are backed off for all clients');
+fail = false;
+now = stale.nextRefreshAt;
+assert.equal((await getOverview()).stale, false);
+assert.equal(loads, 3);
+assert.equal((await overview.createAisOverviewCache(async () => [], () => tileAt)()).snapshot, null);
+
+console.log('AIS parser and worldwide overview tests passed.');

@@ -1,15 +1,12 @@
 import { NextResponse } from 'next/server';
 import WebSocket from 'ws';
 import {
-  AIS_FEED_BOXES,
-  AIS_FEED_IDS,
-  AIS_SUBSCRIPTION_MESSAGE_TYPES,
   compactAisShipForMap,
   evictOverflowMmsis,
   hasValidAisCoordinates,
   mergeAisShipUpdate,
-  normalizeAisMessage,
-  type AisFeedId,
+  normalizeOpenWatersAisEvent,
+  parseOpenWatersAisBoxes,
   type NormalizedAisShipUpdate,
 } from '@/lib/ais';
 import { getProviderEnv } from '@/lib/provider-config';
@@ -17,7 +14,7 @@ import { registerCacheReset } from '@/lib/cache-registry';
 
 /**
  * Sentra Mi8 — Maritime Intelligence
- * Real-time AIS vessel tracking via aisstream.io + Static global ports.
+ * Regional AIS vessel tracking via Open Waters AIS + static global ports.
  */
 
 const PORTS = [
@@ -99,44 +96,31 @@ const CHOKEPOINTS = [
 
 const MAX_SHIPS = 80_000;
 const STALE_MS = 30 * 60 * 1000;
-const AIS_STREAM_URL = 'wss://stream.aisstream.io/v0/stream';
+const AIS_STREAM_URL = 'wss://ais.openwaters.io/v1/stream';
+const AIS_PROVIDER = 'open-waters-ais';
 
 type AisFeedState = {
   socket: WebSocket | null;
-  connecting: boolean;
   reconnectTimer: ReturnType<typeof setTimeout> | null;
   backoffMs: number;
 };
 
-function emptyFeedState(): AisFeedState {
-  return { socket: null, connecting: false, reconnectTimer: null, backoffMs: 1000 };
-}
-
 const globalForAis = globalThis as unknown as {
   shipsCache: Map<number, CachedAisShip>;
-  aisFeeds: Record<AisFeedId, AisFeedState>;
+  openWatersAisFeed: AisFeedState;
 };
 
-export type CachedAisShip = NormalizedAisShipUpdate & {
+type CachedAisShip = NormalizedAisShipUpdate & {
   id: number;
   lat: number;
   lng: number;
   timestamp: number;
 };
 
-if (!globalForAis.shipsCache) {
-  globalForAis.shipsCache = new Map();
-}
-if (!globalForAis.aisFeeds) {
-  globalForAis.aisFeeds = {
-    europe: emptyFeedState(),
-    americas: emptyFeedState(),
-    indopacific: emptyFeedState(),
-  };
-}
-
-const shipsCache = globalForAis.shipsCache;
-const aisFeeds = globalForAis.aisFeeds;
+const shipsCache = (globalForAis.shipsCache ??= new Map());
+const aisFeed = (globalForAis.openWatersAisFeed ??= {
+  socket: null, reconnectTimer: null, backoffMs: 1000,
+});
 
 function decodeAisFrame(data: WebSocket.RawData): string {
   if (Buffer.isBuffer(data)) return data.toString('utf8');
@@ -155,91 +139,63 @@ function pruneShipCache(now = Date.now()) {
   }
 }
 
-function scheduleAisReconnect(feedId: AisFeedId) {
-  const feed = aisFeeds[feedId];
-  if (feed.reconnectTimer) return;
-  const delay = feed.backoffMs + Math.floor(Math.random() * 400);
-  feed.reconnectTimer = setTimeout(() => {
-    feed.reconnectTimer = null;
-    connectAisFeed(feedId);
+function scheduleAisReconnect() {
+  if (aisFeed.reconnectTimer) return;
+  const delay = aisFeed.backoffMs + Math.floor(Math.random() * 400);
+  aisFeed.reconnectTimer = setTimeout(() => {
+    aisFeed.reconnectTimer = null;
+    connectAisStream();
   }, delay);
-  feed.backoffMs = Math.min(60_000, feed.backoffMs * 2);
+  aisFeed.backoffMs = Math.min(60_000, aisFeed.backoffMs * 2);
 }
 
-function disconnectAisFeed(feedId: AisFeedId) {
-  const feed = aisFeeds[feedId];
-  if (feed.reconnectTimer) {
-    clearTimeout(feed.reconnectTimer);
-    feed.reconnectTimer = null;
-  }
-  const ws = feed.socket;
-  feed.socket = null;
-  feed.connecting = false;
-  if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
-    try { ws.terminate(); } catch { /* already closed */ }
-  }
-}
-
-function disconnectAisStream() {
-  for (const feedId of AIS_FEED_IDS) disconnectAisFeed(feedId);
-}
-
-function ingestAisFrame(data: WebSocket.RawData) {
-  try {
-    const parsed = JSON.parse(decodeAisFrame(data));
-    if (parsed?.MessageType === 'SubscriptionConfirmation') return;
-    const update = normalizeAisMessage(parsed);
-    if (!update) return;
-
-    const existing = shipsCache.get(update.mmsi);
-    const merged = mergeAisShipUpdate(existing, update);
-    const ship = { id: update.mmsi, ...merged };
-    if (isMappableShip(ship)) shipsCache.set(update.mmsi, ship);
-    if (shipsCache.size > MAX_SHIPS) pruneShipCache();
-  } catch {
-    // ignore parse errors and keep draining the socket
-  }
-}
-
-function connectAisFeed(feedId: AisFeedId) {
-  const feed = aisFeeds[feedId];
-  if (feed.connecting || feed.socket) return;
-  const apiKey = getProviderEnv().AIS_API_KEY;
-  if (!apiKey) return;
-
-  feed.connecting = true;
+function connectAisStream(bbox = parseOpenWatersAisBoxes(getProviderEnv().OPEN_WATERS_AIS_BBOXES)) {
+  if (aisFeed.socket || aisFeed.reconnectTimer || !bbox) return;
   let ws: WebSocket;
   try {
-    ws = new WebSocket(AIS_STREAM_URL, { perMessageDeflate: true });
+    ws = new WebSocket(AIS_STREAM_URL, {
+      perMessageDeflate: true,
+      handshakeTimeout: 8000,
+      maxPayload: 256 * 1024,
+    });
   } catch {
-    feed.connecting = false;
-    scheduleAisReconnect(feedId);
+    scheduleAisReconnect();
     return;
   }
-  feed.socket = ws;
-
-  const openWatchdog = setTimeout(() => {
-    if (ws.readyState !== WebSocket.OPEN) ws.terminate();
-  }, 8_000);
+  aisFeed.socket = ws;
 
   ws.on('open', () => {
-    clearTimeout(openWatchdog);
-    feed.connecting = false;
-    feed.backoffMs = 1000;
-    ws.send(JSON.stringify({
-      APIKey: apiKey,
-      BoundingBoxes: AIS_FEED_BOXES[feedId],
-      FilterMessageTypes: AIS_SUBSCRIPTION_MESSAGE_TYPES,
-    }));
+    if (aisFeed.socket === ws) ws.send(JSON.stringify({ type: 'subscribe', bbox, snapshot: true }));
   });
 
-  ws.on('message', ingestAisFrame);
+  ws.on('message', data => {
+    if (aisFeed.socket !== ws) return;
+    try {
+      const frame = JSON.parse(decodeAisFrame(data));
+      if (frame?.type === 'error') {
+        ws.terminate();
+        return;
+      }
+      const update = normalizeOpenWatersAisEvent(frame);
+      if (!update) return;
+
+      const now = Date.now();
+      if (update.timestamp !== undefined && (update.timestamp < now - STALE_MS || update.timestamp > now + 60_000)) return;
+      const merged = mergeAisShipUpdate(shipsCache.get(update.mmsi), update);
+      const ship = { id: update.mmsi, ...merged };
+      if (!isMappableShip(ship)) return;
+      aisFeed.backoffMs = 1000;
+      shipsCache.set(update.mmsi, ship);
+      if (shipsCache.size > MAX_SHIPS) pruneShipCache();
+    } catch {
+      // Ignore malformed frames and keep draining the socket.
+    }
+  });
 
   ws.on('close', () => {
-    clearTimeout(openWatchdog);
-    if (feed.socket === ws) feed.socket = null;
-    feed.connecting = false;
-    scheduleAisReconnect(feedId);
+    if (aisFeed.socket !== ws) return;
+    aisFeed.socket = null;
+    scheduleAisReconnect();
   });
 
   ws.on('error', () => {
@@ -247,31 +203,23 @@ function connectAisFeed(feedId: AisFeedId) {
   });
 }
 
-function connectAisStream() {
-  AIS_FEED_IDS.forEach((feedId, index) => {
-    setTimeout(() => connectAisFeed(feedId), index * 300);
-  });
-}
-
 registerCacheReset('maritime', () => {
   shipsCache.clear();
-  disconnectAisStream();
-  for (const feedId of AIS_FEED_IDS) aisFeeds[feedId].backoffMs = 1000;
-  connectAisStream();
+  if (aisFeed.reconnectTimer) clearTimeout(aisFeed.reconnectTimer);
+  aisFeed.reconnectTimer = null;
+  const socket = aisFeed.socket;
+  aisFeed.socket = null;
+  socket?.terminate();
+  aisFeed.backoffMs = 1000;
 });
-
-connectAisStream();
-
-export function getCachedAisShip(mmsi: number): CachedAisShip | undefined {
-  return shipsCache.get(mmsi);
-}
 
 function isMappableShip(ship: NormalizedAisShipUpdate & { id: number }): ship is CachedAisShip {
   return hasValidAisCoordinates(ship.lat, ship.lng) && typeof ship.timestamp === 'number';
 }
 
 export async function GET(request: Request) {
-  connectAisStream();
+  const boxes = parseOpenWatersAisBoxes(getProviderEnv().OPEN_WATERS_AIS_BBOXES);
+  connectAisStream(boxes);
   pruneShipCache();
 
   const url = new URL(request.url);
@@ -280,7 +228,7 @@ export async function GET(request: Request) {
     const mmsi = Number(mmsiParam);
     const ship = Number.isInteger(mmsi) ? shipsCache.get(mmsi) : undefined;
     return NextResponse.json(
-      { found: Boolean(ship), ship: ship || null, timestamp: new Date().toISOString() },
+      { found: Boolean(ship), ship: ship || null, provider: AIS_PROVIDER, timestamp: new Date().toISOString() },
       { headers: { 'Cache-Control': 'no-store' } },
     );
   }
@@ -379,6 +327,8 @@ export async function GET(request: Request) {
 
   const full = url.searchParams.get('full') === '1';
   return NextResponse.json({
+    provider: AIS_PROVIDER,
+    coverage_boxes: boxes,
     ports: dynamicPorts,
     chokepoints: dynamicChokepoints,
     ships: full ? ships : ships.map(compactAisShipForMap),

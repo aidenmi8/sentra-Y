@@ -27,7 +27,7 @@ Sentra Mi8 is a production-grade OSINT platform that provides situational awaren
 | Domain | Data Points | Sources |
 |--------|------------|---------|
 | **Aviation** | Commercial, Private, Military, Jets | OpenSky primary, adsb.lol fallback |
-| **Maritime** | 39 Global Ports, 10 Chokepoints, optional live AIS | Static Naval Intel, aisstream.io |
+| **Maritime** | 39 Global Ports, 10 Chokepoints, live regional AIS and a separate worldwide overview | Static Naval Intel, [Open Waters AIS](https://openwaters.io/ais/) |
 | **CCTV** | 2,000+ Cameras | TfL, WSDOT, Caltrans, NYC DOT, VicRoads + more |
 | **Seismic** | Real-time M2.5+ | USGS Earthquake API |
 | **Fires** | Active Hotspots | NASA FIRMS |
@@ -221,8 +221,8 @@ GEMINI_API_KEY_1=
 SCANNER_URL=
 SCANNER_KEY=
 
-# Live maritime AIS
-AIS_API_KEY=
+# Optional maritime coverage override; no API key required
+# OPEN_WATERS_AIS_BBOXES=[[17,-73,22,-65],[7,-82,13,-73]]
 
 # Optional write/webhook/analytics integrations
 SDK_INGEST_KEY=

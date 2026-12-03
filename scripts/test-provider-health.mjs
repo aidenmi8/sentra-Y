@@ -34,7 +34,9 @@ assert.equal(emptyHealth.summary.total, emptyHealth.providers.length);
 const byId = new Map(emptyHealth.providers.map((provider) => [provider.id, provider]));
 assert.equal(byId.get('public-feeds')?.state, 'keyless');
 assert.equal(byId.get('gemini')?.state, 'missing_optional');
-assert.equal(byId.get('aisstream')?.state, 'missing_optional');
+assert.equal(byId.get('open-waters-ais')?.state, 'keyless');
+assert.deepEqual(byId.get('open-waters-ais')?.env, ['OPEN_WATERS_AIS_BBOXES']);
+assert.equal(byId.has('aisstream'), false);
 assert.equal(byId.get('scanner')?.state, 'disabled');
 assert.equal(byId.get('sdk-ingest')?.state, 'missing_optional');
 assert.equal(byId.get('github-webhook')?.state, 'disabled');
@@ -73,7 +75,7 @@ const configuredHealth = buildProviderHealth({
 });
 
 const configuredById = new Map(configuredHealth.providers.map((provider) => [provider.id, provider]));
-for (const id of ['gemini', 'aisstream', 'scanner', 'sdk-ingest', 'github-webhook', 'umami', 'iptv-org', 'opensky', 'windy-webcams', 'intel-service', 'telegram-osint']) {
+for (const id of ['gemini', 'scanner', 'sdk-ingest', 'github-webhook', 'umami', 'iptv-org', 'opensky', 'windy-webcams', 'intel-service', 'telegram-osint']) {
   assert.equal(configuredById.get(id)?.state, 'configured', `${id} should be configured`);
 }
 assert.equal(configuredById.get('gemini')?.message.includes('2'), true);

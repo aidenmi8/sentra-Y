@@ -96,7 +96,7 @@ assert.equal(withHeader.allowed, true);
 // ── Provider config storage ────────────────────────────────────────────────
 const configDir = mkdtempSync(join(tmpdir(), 'sentra-cfg-'));
 process.env.SENTRA_CONFIG_DIR = configDir;
-delete process.env.AIS_API_KEY;
+delete process.env.OPEN_WATERS_AIS_BBOXES;
 process.env.SCANNER_KEY = 'from-environment';
 
 const config = await importLib('provider-config');
@@ -111,7 +111,8 @@ const {
 
 // The allowlist comes from the provider inventory, so real keys are writable...
 const managed = getManagedKeys();
-assert.equal(isManagedKey('AIS_API_KEY'), true);
+assert.equal(isManagedKey('OPEN_WATERS_AIS_BBOXES'), true);
+assert.equal(isManagedKey('AIS_API_KEY'), false);
 assert.equal(isManagedKey('OPENSKY_CLIENT_SECRET'), true);
 assert.equal(isManagedKey('GEMINI_API_KEY_3'), true);
 assert.equal(managed.includes('SUBMARINE_CABLE_BASE_URL'), true);
@@ -122,24 +123,25 @@ assert.equal(isManagedKey('AWS_SECRET_ACCESS_KEY'), false);
 
 // Before any write, values come from the environment only.
 assert.equal(getProviderEnv().SCANNER_KEY, 'from-environment');
-assert.equal(getProviderEnv().AIS_API_KEY, undefined);
+assert.equal(getProviderEnv().OPEN_WATERS_AIS_BBOXES, undefined);
 
+const aisBoxes = '[[17,-73,22,-65]]';
 const written = setProviderValues({
-  AIS_API_KEY: '  ais-secret-value  ',
+  OPEN_WATERS_AIS_BBOXES: `  ${aisBoxes}  `,
   PATH: '/tmp/evil',
   NODE_OPTIONS: '--require /tmp/x.js',
   OPENSKY_CLIENT_ID: 'opensky-id',
 });
-assert.deepEqual(written.applied.sort(), ['AIS_API_KEY', 'OPENSKY_CLIENT_ID']);
+assert.deepEqual(written.applied.sort(), ['OPEN_WATERS_AIS_BBOXES', 'OPENSKY_CLIENT_ID'].sort());
 assert.deepEqual(written.rejected.sort(), ['NODE_OPTIONS', 'PATH']);
 
 // The write takes effect without a restart, and values are trimmed.
-assert.equal(getProviderEnv().AIS_API_KEY, 'ais-secret-value');
+assert.equal(getProviderEnv().OPEN_WATERS_AIS_BBOXES, aisBoxes);
 assert.equal(getProviderEnv().OPENSKY_CLIENT_ID, 'opensky-id');
 
 // Rejected keys never reach the file.
 const onDisk = JSON.parse(readFileSync(getOverrideFilePath(), 'utf8'));
-assert.deepEqual(Object.keys(onDisk).sort(), ['AIS_API_KEY', 'OPENSKY_CLIENT_ID']);
+assert.deepEqual(Object.keys(onDisk).sort(), ['OPEN_WATERS_AIS_BBOXES', 'OPENSKY_CLIENT_ID'].sort());
 assert.equal('PATH' in onDisk, false);
 
 // An override wins over the environment.
@@ -148,13 +150,13 @@ assert.equal(getProviderEnv().SCANNER_KEY, 'from-override');
 
 // Status reporting exposes provenance and length but never the value itself.
 const status = describeProviderKeys();
-const aisStatus = status.find((s) => s.key === 'AIS_API_KEY');
+const aisStatus = status.find((s) => s.key === 'OPEN_WATERS_AIS_BBOXES');
 assert.equal(aisStatus.set, true);
 assert.equal(aisStatus.source, 'override');
-assert.equal(aisStatus.length, 'ais-secret-value'.length);
-assert.equal('value' in aisStatus, false, 'status must not carry the secret');
+assert.equal(aisStatus.length, aisBoxes.length);
+assert.equal('value' in aisStatus, false, 'status must not carry the setting value');
 const serialized = JSON.stringify(status);
-assert.equal(serialized.includes('ais-secret-value'), false, 'no secret may appear in the payload');
+assert.equal(serialized.includes(aisBoxes), false, 'no setting value may appear in the payload');
 assert.equal(serialized.includes('from-override'), false);
 
 // Clearing an override falls the key back to its environment value.
@@ -163,13 +165,13 @@ assert.equal(getProviderEnv().SCANNER_KEY, 'from-environment');
 assert.equal(describeProviderKeys().find((s) => s.key === 'SCANNER_KEY').source, 'environment');
 
 // Clearing a key with no environment value leaves it unset.
-setProviderValues({ AIS_API_KEY: '' });
-assert.equal(getProviderEnv().AIS_API_KEY, undefined);
-assert.equal(describeProviderKeys().find((s) => s.key === 'AIS_API_KEY').source, 'unset');
+setProviderValues({ OPEN_WATERS_AIS_BBOXES: '' });
+assert.equal(getProviderEnv().OPEN_WATERS_AIS_BBOXES, undefined);
+assert.equal(describeProviderKeys().find((s) => s.key === 'OPEN_WATERS_AIS_BBOXES').source, 'unset');
 
 // Non-string values are refused rather than coerced.
-const badTypes = setProviderValues({ AIS_API_KEY: { nested: true }, SCANNER_URL: 42 });
-assert.deepEqual(badTypes.rejected.sort(), ['AIS_API_KEY', 'SCANNER_URL']);
+const badTypes = setProviderValues({ OPEN_WATERS_AIS_BBOXES: { nested: true }, SCANNER_URL: 42 });
+assert.deepEqual(badTypes.rejected.sort(), ['OPEN_WATERS_AIS_BBOXES', 'SCANNER_URL']);
 
 // ── Cache invalidation ─────────────────────────────────────────────────────
 const registry = await importLib('cache-registry');

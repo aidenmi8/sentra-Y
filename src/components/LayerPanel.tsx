@@ -5,9 +5,10 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Plane, Satellite, Activity, Sun, AlertTriangle, Camera, Flame, Target,
   CloudLightning, Radiation, Tv, Anchor, Ship, Newspaper,
-  Network, Share2, Radio, Cable, KeyRound, RefreshCw
+  Network, Share2, Radio, Cable, KeyRound, RefreshCw, Globe
 } from 'lucide-react';
 import type { CableLayerState } from '@/lib/cable-layer';
+import type { AisOverviewState } from '@/lib/use-ais-overview';
 
 interface LayerGroup {
   label: string;
@@ -27,6 +28,7 @@ interface LayerPanelProps {
   setTheme?: (theme: 'core' | 'ghost') => void;
   cableLayer: CableLayerState;
   onRetryCables: () => void;
+  aisOverview: AisOverviewState;
   /** True when the provider admin surface is enabled and served over loopback. */
   adminAvailable?: boolean;
 }
@@ -82,6 +84,7 @@ const getLayerGroups = (theme: 'core' | 'ghost'): LayerGroup[] => {
     color: '#26C6DA',
     layers: [
       { key: 'maritime', label: 'Maritime / Naval', icon: Ship, color: '#26C6DA', dataKey: 'maritime_ships,maritime_ports,maritime_chokepoints' },
+      { key: 'ais_overview', label: 'Worldwide AIS Overview', icon: Globe, color: '#E3B86D', dataKey: '' },
       { key: 'satellites', label: 'Satellites', icon: Satellite, color: '#D4AF37', dataKey: 'satellites' },
     ],
   },
@@ -192,10 +195,18 @@ function CableLayerStatus({ state, onRetry }: { state: CableLayerState; onRetry:
   );
 }
 
-function LayerPanel({ data, activeLayers, setActiveLayers, isMobile, theme = 'core', setTheme, adminAvailable = false, cableLayer, onRetryCables }: LayerPanelProps) {
+function LayerPanel({ data, activeLayers, setActiveLayers, isMobile, theme = 'core', setTheme, adminAvailable = false, cableLayer, onRetryCables, aisOverview }: LayerPanelProps) {
   const [hoveredGroup, setHoveredGroup] = useState<string | null>(null);
   const [subseaPinned, setSubseaPinned] = useState(false);
   const cableStatus = activeLayers.cables ? <CableLayerStatus state={cableLayer} onRetry={onRetryCables} /> : null;
+  const capturedAt = aisOverview.snapshot?.capturedAt;
+  const overviewStatus = activeLayers.ais_overview && (
+    <div role="status" className="px-2 py-1 text-[10px] font-mono text-white/60">
+      {capturedAt !== undefined ? (
+        <>{aisOverview.status === 'stale' ? 'Older snapshot' : 'Snapshot'}: {new Date(capturedAt).toLocaleString()}</>
+      ) : aisOverview.status === 'failed' ? 'Worldwide AIS unavailable' : 'Loading worldwide AIS'}
+    </div>
+  );
 
   const LAYER_GROUPS = getLayerGroups(theme);
   const ALL_LAYERS = LAYER_GROUPS.flatMap(g => g.layers);
@@ -229,12 +240,12 @@ function LayerPanel({ data, activeLayers, setActiveLayers, isMobile, theme = 'co
             <div className="grid grid-cols-2 gap-2">
               {group.layers.map((layer) => {
                 const isLayerActive = activeLayers[layer.key];
-                const count = getCount(layer.dataKey);
+                const count = layer.key === 'ais_overview' ? aisOverview.snapshot?.ships.length ?? null : getCount(layer.dataKey);
 
                 return (
                   <button
                     key={layer.key}
-                    aria-pressed={layer.key === 'cables' ? isLayerActive : undefined}
+                    aria-pressed={layer.key === 'cables' || layer.key === 'ais_overview' ? isLayerActive : undefined}
                     onClick={() => {
                       if (layer.key === 'sdk_ransomware') {
                         alert('Ransomware Feed - Coming Soon');
@@ -267,6 +278,7 @@ function LayerPanel({ data, activeLayers, setActiveLayers, isMobile, theme = 'co
               })}
             </div>
             {group.label === 'SUBSEA' && cableStatus}
+            {group.label === 'MARITIME' && overviewStatus}
             {group.legend && (
               <div className="flex flex-wrap gap-x-3 gap-y-1 px-1">
                 {group.legend.map((entry) => (
@@ -408,13 +420,13 @@ function LayerPanel({ data, activeLayers, setActiveLayers, isMobile, theme = 'co
                     <div className="flex flex-col gap-1.5">
                       {group.layers.map((layer) => {
                         const isLayerActive = activeLayers[layer.key];
-                        const count = getCount(layer.dataKey);
+                        const count = layer.key === 'ais_overview' ? aisOverview.snapshot?.ships.length ?? null : getCount(layer.dataKey);
                         const Icon = layer.icon || Shield;
 
                         return (
                           <button
                             key={layer.key}
-                            aria-pressed={layer.key === 'cables' ? isLayerActive : undefined}
+                            aria-pressed={layer.key === 'cables' || layer.key === 'ais_overview' ? isLayerActive : undefined}
                             onClick={() => {
                               if (layer.key === 'sdk_ransomware') {
                                 alert('Ransomware Feed - Coming Soon');
@@ -441,6 +453,7 @@ function LayerPanel({ data, activeLayers, setActiveLayers, isMobile, theme = 'co
                       })}
                     </div>
                     {isSubsea && cableStatus}
+                    {group.label === 'MARITIME' && overviewStatus}
                     {group.legend && (
                       <div className="mt-3 pt-2 border-t border-white/10 flex flex-col gap-1">
                         {group.legend.map((entry) => (

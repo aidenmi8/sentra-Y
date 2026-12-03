@@ -80,16 +80,14 @@ export function buildProviderHealth(env: EnvLike = process.env): ProviderHealthR
         : 'No server Gemini key configured; users may still provide a key in the AI panel.',
     },
     {
-      id: 'aisstream',
-      name: 'AISStream Maritime Live Feed',
+      id: 'open-waters-ais',
+      name: 'Open Waters AIS',
       category: 'data',
-      state: hasValue(env.AIS_API_KEY) ? 'configured' : 'missing_optional',
+      state: 'keyless',
       required: false,
-      env: ['AIS_API_KEY'],
-      routes: ['/api/maritime'],
-      message: hasValue(env.AIS_API_KEY)
-        ? 'Live AIS WebSocket subscription key is configured.'
-        : 'AIS key is not configured; maritime route falls back to static ports and cached live data if present.',
+      env: ['OPEN_WATERS_AIS_BBOXES'],
+      routes: ['/api/maritime', '/api/maritime/overview'],
+      message: 'Anonymous Open Waters regional stream and worldwide overview snapshots; no API key is required.',
     },
     {
       id: 'scanner',

@@ -4,11 +4,13 @@ import { useEffect, useRef, useState, useCallback, memo } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { createBasemapStyle, STREET_MIN_ZOOM, STREET_SOURCE, streetLayers, streetSource } from '@/lib/basemap';
+import { formatAisPositionAge, type AisOverviewSnapshot } from '@/lib/ais-overview';
 
 import CctvPreviews from './CctvPreviews';
 
 interface SentraMapProps {
   data: any;
+  aisOverview?: AisOverviewSnapshot | null;
   activeLayers: Record<string, boolean>;
   onEntityClick?: (entity: any) => void;
   onMouseCoords?: (coords: { lat: number; lng: number }) => void;
@@ -80,7 +82,7 @@ const CABLE_STATUS_LABEL: Record<string, string> = {
   not_operational: 'NOT OPERATIONAL',
 };
 
-function SentraMap({ data, activeLayers, onEntityClick, onMouseCoords, onRightClick, onViewStateChange, initialView = DEFAULT_INITIAL_VIEW, flyToLocation, cameraViewerOpen = false, projection = 'globe', mapStyle = 'dark', sweepData, scanTargets = [], demoMode = false, theme = 'core' }: SentraMapProps) {
+function SentraMap({ data, aisOverview, activeLayers, onEntityClick, onMouseCoords, onRightClick, onViewStateChange, initialView = DEFAULT_INITIAL_VIEW, flyToLocation, cameraViewerOpen = false, projection = 'globe', mapStyle = 'dark', sweepData, scanTargets = [], demoMode = false, theme = 'core' }: SentraMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const popupRef = useRef<maplibregl.Popup | null>(null);
@@ -238,7 +240,18 @@ function SentraMap({ data, activeLayers, onEntityClick, onMouseCoords, onRightCl
       createDot(map, 'dot-cctv', cameraColor, 10);
 
       const sources = ['flights','military','jets','private-fl','satellites','earthquakes','gdelt','gps-jamming','day-night','cctv','fires','weather','infrastructure','maritime','maritime-choke','maritime-ships','live-news','sigint-news','conflict-zones', 'war-alerts-targets', 'war-alerts-lines', 'balloons', 'radiation', 'ip-sweep-devices', 'ip-sweep-pulse', 'ip-sweep-connections', 'scan-targets', 'sdk-entities', 'sdk-links', 'malware-nodes', 'network-mesh', 'cables'];
-      sources.forEach(s => map.addSource(s, { type: 'geojson', data: EMPTY_FC }));
+      sources.forEach(s => map.addSource(s, {
+        type: 'geojson',
+        data: EMPTY_FC,
+        ...(s === 'maritime-ships' ? {
+          attribution: '<a href="https://openwaters.io/ais/">Open Waters AIS</a> &middot; <a href="https://www.aishub.net/">AISHub</a>',
+        } : {}),
+      }));
+      map.addSource('ais-overview', {
+        type: 'geojson',
+        data: EMPTY_FC,
+        attribution: '<a href="https://openwaters.io/ais/#license">Open Waters AIS and contributors</a> &middot; <a href="https://www.aishub.net/">AISHub contributors</a>',
+      });
 
       // Warning icon generator (parameterized — eliminates 3x copy-paste)
       const createWarningIcon = (id: string, color: string) => {
@@ -643,6 +656,18 @@ function SentraMap({ data, activeLayers, onEntityClick, onMouseCoords, onRightCl
         'line-width': ['interpolate',['linear'],['zoom'], 1, 0.3, 5, 1, 10, 2],
         'line-opacity': ['interpolate',['linear'],['zoom'], 1, 0.3, 5, 0.45, 10, 0.7],
       }});
+
+      map.addLayer({
+        id: 'ais-overview-dots', type: 'circle', source: 'ais-overview',
+        layout: { visibility: 'none' },
+        paint: {
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, 1.3, 4, 2.7, 9, 4],
+          'circle-color': '#E3B86D',
+          'circle-opacity': 0.78,
+          'circle-stroke-width': 0.55,
+          'circle-stroke-color': '#17120A',
+        },
+      });
 
       // Maritime ships — circles at globe zoom only. Heading icons take over
       // at z>=3 so a boat is never drawn on top of its own circle.
@@ -1052,6 +1077,24 @@ function SentraMap({ data, activeLayers, onEntityClick, onMouseCoords, onRightCl
       });
     };
     map.on('click', 'ship-halo', onShipClick);
+    map.on('mouseenter', 'ais-overview-dots', () => { map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mouseleave', 'ais-overview-dots', () => { map.getCanvas().style.cursor = ''; });
+    map.on('click', 'ais-overview-dots', e => {
+      if (map.queryRenderedFeatures(e.point, { layers: ['ship-halo', 'ship-dots'] }).length) return;
+      const feature = e.features?.[0];
+      if (feature?.geometry.type !== 'Point' || !feature.properties) return;
+      const p = feature.properties;
+      const reportedAt = Number(p.reportedAt);
+      const capturedAt = Number(p.capturedAt);
+      const captured = Number.isFinite(capturedAt) ? new Date(capturedAt).toLocaleString() : 'Unknown';
+      popup(feature.geometry.coordinates, `
+        <div style="${pStyle}">
+          <div style="font-size:11px;color:#E3B86D;">WORLDWIDE AIS OVERVIEW</div>
+          <div style="font-size:14px;font-weight:700;color:#fff;margin:6px 0;">${esc(p.name || ('MMSI ' + p.mmsi))}</div>
+          <div style="font-size:11px;color:#fff;">Position age: ${esc(formatAisPositionAge(reportedAt))}</div>
+          <div style="font-size:10px;color:#a9acb3;margin-top:5px;">Snapshot: ${esc(captured)} &middot; Approximate position</div>
+        </div>`);
+    });
     map.on('click', 'ship-dots', onShipClick);
 
     // ── Weather Events (NASA EONET) ──
@@ -1216,6 +1259,21 @@ function SentraMap({ data, activeLayers, onEntityClick, onMouseCoords, onRightCl
     if (!map) return;
     ids.forEach(id => { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none'); });
   }, []);
+
+  useEffect(() => {
+    if (!mapReady) return;
+    if (!activeLayers.ais_overview || !aisOverview) {
+      setVis(['ais-overview-dots'], false);
+      setGeo('ais-overview', []);
+      return;
+    }
+    setGeo('ais-overview', aisOverview.ships.map(({ lng, lat, ...position }) => ({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [lng, lat] },
+      properties: { ...position, capturedAt: aisOverview.capturedAt },
+    })));
+    setVis(['ais-overview-dots'], true);
+  }, [mapReady, activeLayers.ais_overview, aisOverview, setGeo, setVis]);
 
   // Flight data → GeoJSON (GPU rendered)
   useEffect(() => {

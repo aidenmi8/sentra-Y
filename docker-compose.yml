@@ -98,9 +98,9 @@ x-casaos:
     - container: GEMINI_API_KEY_1
       description:
         en_us: "(Optional) Gemini API key for AI analyst and briefing routes. Add GEMINI_API_KEY_2..8 in .env for rotation."
-    - container: AIS_API_KEY
+    - container: OPEN_WATERS_AIS_BBOXES
       description:
-        en_us: "(Optional) aisstream.io key for live maritime vessel tracking."
+        en_us: "(Optional) JSON list of Open Waters AIS coverage boxes, at most 100 square degrees total. No API key is needed."
     - container: SCANNER_URL
       description:
         en_us: "(Optional) RECON scanner backend URL, e.g. http://scanner:7700"

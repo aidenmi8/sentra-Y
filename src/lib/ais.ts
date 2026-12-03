@@ -141,55 +141,35 @@ const MMSI_MID_FLAGS: Record<string, string> = {
   755: 'Paraguay', 760: 'Peru', 765: 'Suriname', 770: 'Uruguay', 775: 'Venezuela',
 };
 
-export type AisBoundingBox = [[number, number], [number, number]];
-export type AisFeedId = 'europe' | 'americas' | 'indopacific';
+type OpenWatersAisBox = readonly [number, number, number, number];
 
-/**
- * AISStream is a terrestrial-station network (~200 km from coast) with a
- * hard cap of 3 subscribed connections. One world-sized subscription is
- * flooded by the North Sea / Med and the service drops the rest, which is
- * why India, the Gulf, and open-ocean approaches stayed empty.
- *
- * Split coverage across the three allowed sockets so busy Europe cannot
- * starve the other oceans. Boxes are required; a single
- * `[[-90,-180],[90,180]]` world box is never used.
- */
-export const AIS_FEED_BOXES: Record<AisFeedId, AisBoundingBox[]> = {
-  europe: [
-    [[47, -12], [72, 32]],
-    [[35, -12], [48, 20]],
-    [[30, 19], [47, 42]],
-  ],
-  americas: [
-    [[24, -82], [47, -60]],
-    [[24, -98], [31, -80]],
-    [[7, -92], [24, -58]],
-    [[30, -128], [51, -116]],
-    [[18, -161], [23, -154]],
-    [[-56, -70], [12, -32]],
-    [[-56, -90], [5, -70]],
-    [[45, -170], [62, -120]],
-  ],
-  indopacific: [
-    [[10, 32], [32, 62]],
-    [[5, 60], [26, 95]],
-    [[-15, 95], [50, 155]],
-    [[-45, 110], [-8, 155]],
-    [[-36, -20], [20, 55]],
-    [[18, -52], [50, -16]],
-    [[-40, -32], [10, 0]],
-    [[-35, 55], [10, 100]],
-    [[-40, 150], [50, 180]],
-    [[-40, -180], [50, -130]],
-  ],
-};
+// Hispaniola through Puerto Rico, and the southwestern Caribbean.
+const OPEN_WATERS_DEFAULT_BOXES: readonly OpenWatersAisBox[] = [
+  [17, -73, 22, -65],
+  [7, -82, 13, -73],
+];
 
-export const AIS_FEED_IDS = Object.keys(AIS_FEED_BOXES) as AisFeedId[];
-
-/** Union of every live subscription box. Used by coverage tests. */
-export const AIS_WORLD_BOUNDING_BOXES: AisBoundingBox[] = AIS_FEED_IDS.flatMap(
-  (id) => AIS_FEED_BOXES[id],
-);
+export function parseOpenWatersAisBoxes(value?: string): readonly OpenWatersAisBox[] | null {
+  if (!value?.trim()) return OPEN_WATERS_DEFAULT_BOXES;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(parsed) || !parsed.length) return null;
+  const boxes: OpenWatersAisBox[] = [];
+  let area = 0;
+  for (const box of parsed) {
+    if (!Array.isArray(box) || box.length !== 4 || !box.every(n => typeof n === 'number' && Number.isFinite(n))) return null;
+    const [south, west, north, east] = box;
+    if (south < -90 || north > 90 || west < -180 || east > 180 || south >= north || west >= east) return null;
+    area += (north - south) * (east - west);
+    if (area > 100) return null;
+    boxes.push([south, west, north, east]);
+  }
+  return boxes;
+}
 
 export function getSentraShipType(typeCode: unknown): string | undefined {
   const code = typeof typeCode === 'number' ? typeCode : Number(typeCode);
@@ -209,18 +189,6 @@ export function flagFromMmsi(mmsi: number | undefined): string | undefined {
   if (!mmsi || !Number.isInteger(mmsi)) return undefined;
   const mid = String(mmsi).padStart(9, '0').slice(0, 3);
   return MMSI_MID_FLAGS[mid];
-}
-
-export function aisBoxCovers(
-  box: [[number, number], [number, number]],
-  lat: number,
-  lon: number,
-): boolean {
-  const latMin = Math.min(box[0][0], box[1][0]);
-  const latMax = Math.max(box[0][0], box[1][0]);
-  const lonMin = Math.min(box[0][1], box[1][1]);
-  const lonMax = Math.max(box[0][1], box[1][1]);
-  return lat >= latMin && lat <= latMax && lon >= lonMin && lon <= lonMax;
 }
 
 export function hasValidAisCoordinates(lat: unknown, lng: unknown): boolean {
@@ -341,6 +309,31 @@ export function normalizeAisMessage(raw: unknown): NormalizedAisShipUpdate | nul
   return null;
 }
 
+export function normalizeOpenWatersAisEvent(raw: unknown): NormalizedAisShipUpdate | null {
+  const event = readRecord(raw);
+  const type = event.msg_type;
+  if (event.type !== 'event' || typeof type !== 'string' ||
+      !AIS_SUBSCRIPTION_MESSAGE_TYPES.some(known => known === type)) return null;
+  const message = readRecord(event.message);
+  const update = normalizeAisMessage({
+    MessageType: type,
+    MetaData: { MMSI: event.mmsi },
+    Message: {
+      [type]: {
+        ...message,
+        Latitude: event.lat ?? message.Latitude,
+        Longitude: event.lon ?? message.Longitude,
+      },
+    },
+  });
+  if (update?.timestamp !== undefined) {
+    const timestamp = typeof event.time === 'string' ? Date.parse(event.time) : NaN;
+    if (!Number.isFinite(timestamp)) return null;
+    update.timestamp = timestamp;
+  }
+  return update;
+}
+
 /** Tight map payload: identity stays on `/api/maritime?mmsi=` for the intel panel. */
 export function compactAisShipForMap(ship: NormalizedAisShipUpdate & { lat: number; lng: number }): Record<string, unknown> {
   const name = typeof ship.name === 'string' ? ship.name.slice(0, 24) : '';
@@ -361,6 +354,10 @@ export function mergeAisShipUpdate(
   existing: NormalizedAisShipUpdate | undefined,
   update: NormalizedAisShipUpdate,
 ): NormalizedAisShipUpdate {
+  // A snapshot can arrive after a newer position on the same connection.
+  if (existing?.timestamp !== undefined && update.timestamp !== undefined && update.timestamp < existing.timestamp) {
+    return existing;
+  }
   return dropUndefined({
     ...existing,
     ...update,

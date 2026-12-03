@@ -18,6 +18,7 @@ import GlobalStatusBar from '@/components/GlobalStatusBar';
 import LiveAlerts from '@/components/LiveAlerts';
 import LiveStreamPlayer, { type LiveFeedMode } from '@/components/LiveStreamPlayer';
 import { createCableLayer, INITIAL_CABLE_LAYER_STATE, type CableLayerState } from '@/lib/cable-layer';
+import { useAisOverview } from '@/lib/use-ais-overview';
 import { stepPreview, type PreviewCamera } from '@/lib/cameras/previews';
 
 const SentraMap = dynamic(() => import('@/components/SentraMap'), { ssr: false });
@@ -244,6 +245,7 @@ export default function Dashboard() {
     jets: false,
     military: false,
     maritime: true,
+    ais_overview: false,
     satellites: false,
     balloons: false,
     cctv: true,
@@ -266,6 +268,7 @@ export default function Dashboard() {
 
     malware: false,
   });
+  const aisOverview = useAisOverview(urlStateReady && activeLayers.ais_overview);
   const [liveFeedUrl, setLiveFeedUrl] = useState<string | null>(null);
   const [liveFeedName, setLiveFeedName] = useState('');
   const [liveFeedEmbedAllowed, setLiveFeedEmbedAllowed] = useState(true);
@@ -986,6 +989,7 @@ export default function Dashboard() {
           <SentraMap
             key={sentraTheme}
             data={data}
+            aisOverview={aisOverview.snapshot}
             activeLayers={activeLayers}
             projection={mapProjection}
             mapStyle={mapStyle === 'satellite' ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}' : 'dark'}
@@ -1130,7 +1134,7 @@ export default function Dashboard() {
 
 
       {/* ── NEW SIDEBAR (Root Level) ── */}
-      {showLayers && !isMobile && <LayerPanel data={data} activeLayers={activeLayers} setActiveLayers={setActiveLayers} theme={sentraTheme} setTheme={setSentraTheme} cableLayer={cableLayer} onRetryCables={retryCables} />}
+      {showLayers && !isMobile && <LayerPanel data={data} activeLayers={activeLayers} setActiveLayers={setActiveLayers} theme={sentraTheme} setTheme={setSentraTheme} cableLayer={cableLayer} onRetryCables={retryCables} aisOverview={aisOverview} />}
 
 
 
@@ -1381,7 +1385,7 @@ export default function Dashboard() {
                           <div><div className="hud-label" style={{fontSize:'6px'}}>NUC</div><div className="hud-value text-[9px]" style={{color:'var(--accent-nuclear)'}}>{(data.infrastructure?.length||0)}</div></div>
                         </div>
                       </div>
-                      <LayerPanel data={data} activeLayers={activeLayers} setActiveLayers={setActiveLayers} isMobile={true} theme={sentraTheme} setTheme={setSentraTheme} adminAvailable={adminAvailable} cableLayer={cableLayer} onRetryCables={retryCables} />
+                      <LayerPanel data={data} activeLayers={activeLayers} setActiveLayers={setActiveLayers} isMobile={true} theme={sentraTheme} setTheme={setSentraTheme} adminAvailable={adminAvailable} cableLayer={cableLayer} onRetryCables={retryCables} aisOverview={aisOverview} />
                       <div className="mt-8">
                         <ViewPresets onNavigate={(lat, lng, zoom) => { setFlyToLocation({ lat, lng, ts: Date.now() }); setMapView(v => ({ ...v, zoom })); setMobilePanel(null); }} />
                       </div>
