@@ -1,11 +1,8 @@
 Sentra Mi8 vehicle analysis
 
-Detector: SSD-MobilenetV1-12-int8, ONNX Model Zoo, unmodified.
-Model card and attribution: https://github.com/onnx/models/blob/c5cae0f1942c8d7727372c7b1f6b485aa39e4421/validated/vision/object_detection_segmentation/ssd-mobilenetv1/README.md
-The model card identifies the model license as MIT and credits Shirley Su,
-Mengni Wang, Yuwenzho, and He Shen from Intel.
-The ONNX Model Zoo repository license is at:
-https://github.com/onnx/models/blob/c5cae0f1942c8d7727372c7b1f6b485aa39e4421/LICENSE
+Detector: YOLOX-S, Megvii and OpenCV Zoo contributors, unmodified ONNX weights.
+Model card: https://github.com/opencv/opencv_zoo/tree/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/object_detection_yolox
+Model license: Apache License 2.0; see /yolox-license.txt.
 
 Browser runtime: ONNX Runtime Web, Microsoft and contributors.
 Runtime license and notice:

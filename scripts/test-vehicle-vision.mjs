@@ -1,17 +1,60 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-const vision = () => import('../src/lib/cameras/vehicle-vision.ts');
-
-test('counts vehicle boxes only and filters weak, invalid, or duplicate detections', async () => {
-  const { vehicleBoxes } = await vision();
-  const result = vehicleBoxes(
-    [3, 1, 8, 3, 4], [0.95, 0.99, 0.5, 0.8, 0.9],
-    [0.15, 0.15, 0.45, 0.45, 0.1, 0.1, 0.5, 0.5, 0.1, 0.1, 0.5, 0.5, 0.16, 0.16, 0.44, 0.44, 0.8, 0.8, 0.7, 0.7],
-  );
-  assert.equal(result.length, 1);
-  assert.equal(result[0].kind, 'Car');
+test('six-column exports unletterbox centered wide/tall frames and reject raw YOLO heads', async () => {
+  const { decodeSix, paddedSize } = await import('../src/lib/cameras/yolo-video.ts');
+  for (const [w, h] of [[1280, 720], [360, 640]]) {
+    const pad = paddedSize(w, h, true);
+    const rows = new Float32Array([pad.x, pad.y, pad.x + pad.w, pad.y + pad.h, .8, 2, 0, 0, 40, 40, .4, 3, 0, 0, 0, 0, 0, 0]);
+    const boxes = decodeSix(rows, [1, 3, 6], pad);
+    assert.deepEqual(boxes.map(({ score, ...box }) => (assert.ok(score > .79), box)), [{ x: 0, y: 0, w: 1, h: 1, label: 'car' }]);
+    assert.throws(() => decodeSix(rows, [1, 84, 8400], pad), /embedded NMS/);
+  }
 });
+
+test('YOLOX maps the winning COCO class, unpads boxes and rejects padding and non-vehicles', async () => {
+  const { decodeYolox, letterbox } = await import('../src/lib/cameras/yolox.ts');
+  const output = new Float32Array(8400 * 85);
+  const set = (x, y, cls) => {
+    const offset = (80 * y + x) * 85;
+    output.set([0, 0, Math.log(4), Math.log(2), 0.8], offset);
+    output[offset + 5 + cls] = 0.75;
+  };
+  set(20, 20, 2); set(30, 60, 7); set(40, 20, 0);
+  const [car, ...rest] = decodeYolox(output, 640, 320);
+  assert.deepEqual(rest, []);
+  assert.equal(car.kind, 'Car');
+  assert.ok(Math.abs(car.score - .6) < 1e-5);
+  assert.ok(Math.abs(car.box.y - 152 / 320) < 1e-5);
+  const rgb = letterbox(new Uint8ClampedArray([23, 45, 67, 255, 200, 10, 20, 255]), 2, { x: 0, y: 0, w: 2, h: 1 });
+  assert.deepEqual([rgb[0], rgb[640 * 640], rgb[2 * 640 * 640], rgb[639 * 640]], [23, 45, 67, 114]);
+});
+
+test('crossings require an observed passage, not repeated boxes, jitter, a gap, or an ambiguous match', async () => {
+  const { PassageCounter } = await import('../src/lib/cameras/passage-counter.ts');
+  const box = (x, y) => ({ x, y: y - .05, w: .08, h: .1 });
+  const run = new PassageCounter();
+  let totals;
+  for (const [i, y] of [.40, .46, .497, .501, .54, .57, .55].entries())
+    totals = run.observe([box(.2, y), box(.7, 1 - y)], i * 300);
+  assert.deepEqual(totals, { up: 1, down: 1 });
+  const gap = new PassageCounter();
+  gap.observe([box(.2, .46)], 0);
+  assert.deepEqual(gap.observe([box(.2, .54)], 5000), { up: 0, down: 0 });
+  const crowd = new PassageCounter();
+  crowd.observe([box(.20, .47), box(.21, .47)], 0);
+  assert.deepEqual(crowd.observe([box(.205, .53)], 300), { up: 0, down: 0 });
+});
+
+test('paint can use matching roof and hood pixels when the windshield is dark', async () => {
+  const { estimatePaint } = await vision();
+  const w = 40, h = 24, buf = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++)for (let x = 0; x < w; x++)
+    buf.set(y < h * .36 || y > h * .6 ? [178, 43, 39, 255] : [54, 62, 65, 255], 4 * (y * w + x));
+  assert.equal(estimatePaint(buf, w, h, { x: 0, y: 0, w: 1, h: 1 }), 'Red');
+});
+
+const vision = () => import('../src/lib/cameras/vehicle-vision.ts');
 
 test('paint estimate abstains on dark, tiny, and conflicting crops', async () => {
   const { estimatePaint } = await vision();

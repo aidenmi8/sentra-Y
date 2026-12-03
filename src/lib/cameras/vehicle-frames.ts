@@ -1,7 +1,7 @@
 import { analysisSnapshot } from './analysis-snapshot';
 
 export type CameraMedia = { id: string; still?: string; video: HTMLVideoElement | null };
-const MAX_SIDE = 640;
+const MAX_SIDE = 1280; // Preserve source pixels for paint and detail crops; the detector resizes each tile.
 const LIMIT = 1_500_000;
 
 function capture(source: CanvasImageSource, width: number, height: number, kind: 'Video frame' | 'Snapshot') {

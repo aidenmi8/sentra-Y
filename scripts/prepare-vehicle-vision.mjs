@@ -5,10 +5,10 @@ import { resolve } from 'node:path';
 const root = resolve(import.meta.dirname, '..');
 const dest = resolve(root, 'public/vendor/vehicle');
 const dist = resolve(root, 'node_modules/onnxruntime-web/dist');
-const model = resolve(dest, 'ssd-mobilenet-v1-int8.onnx');
-const expectedSize = 9540809;
-const sha = '2b79e6a7fb1ec6a33f332b9b10d82d9de4b7b49dcd26b5946921bb356895c954';
-const modelSource = 'https://media.githubusercontent.com/media/onnx/models/c5cae0f1942c8d7727372c7b1f6b485aa39e4421/validated/vision/object_detection_segmentation/ssd-mobilenetv1/model/ssd_mobilenet_v1_12-int8.onnx';
+const model = resolve(dest, 'yolox-s-2022nov.onnx');
+const expectedSize = 35858002;
+const sha = 'c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063';
+const modelSource = 'https://media.githubusercontent.com/media/opencv/opencv_zoo/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/object_detection_yolox/object_detection_yolox_2022nov.onnx';
 const verified = bytes => bytes.length === expectedSize && createHash('sha256').update(bytes).digest('hex') === sha;
 
 await mkdir(dest, { recursive: true });
@@ -31,7 +31,8 @@ if (!verified(await readFile(model).catch(() => Buffer.alloc(0)))) {
   if (!verified(bytes)) throw new Error('Vehicle model checksum mismatch.');
   await writeFile(model, bytes);
 }
-for (const file of ['ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm']) {
+for (const file of ['ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm',
+  'ort-wasm-simd-threaded.asyncify.mjs', 'ort-wasm-simd-threaded.asyncify.wasm']) {
   await copyFile(resolve(dist, file), resolve(dest, file));
 }
 console.log('Verified vehicle model and matching ONNX Runtime browser assets.');
