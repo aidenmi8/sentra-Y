@@ -53,3 +53,5 @@ scanner_backend_backup.js
 # Root-anchored on purpose: a bare "evidence/" also matches app code like
 # src/app/api/dr/evidence/ and silently drops those routes from commits.
 /evidence/
+
+/public/vendor/vehicle/

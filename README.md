@@ -83,6 +83,10 @@ See the [runtime state-machine inventory](docs/runtime-state-machines.md) for wo
 
 With the CCTV layer on, snapshot tiles appear at zoom 13 and above where supported cameras are visible. Open a tile in the camera viewer and use its arrow buttons to browse nearby previews. The tiles do not start video players. Camera images come directly from providers, including FDOT FL511 and the [Ayuntamiento de Madrid open traffic-camera catalog](https://datos.madrid.es/dataset/202088-0-trafico-camaras/information).
 
+The selected camera viewer offers **Analyze** and **Watch 30s** on readable feeds. Inference runs in a browser worker, with boxes, an in-frame vehicle count, and best-effort car colors displayed on the analyzed frame. Watch reports unique sampled frames and the peak in-frame count, not unique vehicles passing by. Repeated stills, including provider snapshots that do not update during a watch, are analyzed once. Dim, tiny, or ambiguous cars show **Unknown**.
+
+Sentra does not upload captured frames for inference or archive them. For the known FL511 and Madrid camera IDs, the app can relay a public JPEG when the browser cannot read the provider's pixels directly. Other feeds must expose readable video or snapshots. Some embeds cannot be analyzed. The [model notices](public/vehicle-analysis-notices.txt) describe the pinned detector and runtime. Docker and `npm run build` prepare the assets automatically; run `npm run vision:assets` before first use with `npm run dev`.
+
 ### Intelligence Layers
 - **16 toggleable data layers** with real-time entity counts
 - **GPU-accelerated rendering** — all map data rendered via WebGL, not DOM

@@ -3,6 +3,7 @@ node_modules
 .next
 out
 build
+public/vendor/vehicle/
 
 # Local env / secrets
 .env

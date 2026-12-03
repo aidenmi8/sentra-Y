@@ -8,6 +8,8 @@ RUN npm ci
 FROM node-base AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
+COPY scripts/prepare-vehicle-vision.mjs ./scripts/
+RUN node scripts/prepare-vehicle-vision.mjs
 COPY . .
 RUN npm run build
 

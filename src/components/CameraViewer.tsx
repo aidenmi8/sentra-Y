@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ExternalLink, RefreshCw, MapPin, Camera, Maximize2, Play, ChevronLeft, ChevronRight } from 'lucide-react';
 import Hls from 'hls.js';
+import CameraVision from './CameraVision';
 
 interface CameraViewerProps {
   camera: any | null;
@@ -320,6 +321,7 @@ export default function CameraViewer({ camera, onClose, onLocate, onStep }: Came
               </>
             ) : streamType === 'mp4' && camera.stream_url ? (
               <video
+                ref={setVideoRef}
                 src={camera.stream_url}
                 className={`w-full ${fullscreen ? 'h-full object-contain' : 'h-full object-cover'}`}
                 autoPlay
@@ -362,6 +364,9 @@ export default function CameraViewer({ camera, onClose, onLocate, onStep }: Came
               <div className="w-16 h-16 border border-white/10 rounded-full" />
               <div className="w-1 h-1 bg-[var(--gold-primary)]/50 absolute" />
             </div>
+            {!externalOnly && streamType !== 'iframe' && (camera.feed_url || videoNode) && (
+              <CameraVision key={camera.id} media={{ id: String(camera.id), still: camera.feed_url, video: videoNode }} />
+            )}
           </div>
 
           {/* Advanced Tactical Footer */}
