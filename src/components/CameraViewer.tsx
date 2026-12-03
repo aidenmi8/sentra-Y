@@ -32,6 +32,7 @@ export default function CameraViewer({ camera, onClose, onLocate, onStep }: Came
   const [fl511LiveError, setFl511LiveError] = useState(false);
   const [fl511Retry, setFl511Retry] = useState(0);
   const [videoNode, setVideoNode] = useState<HTMLVideoElement | null>(null);
+  const [makeModelTarget, setMakeModelTarget] = useState<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const iv = setInterval(() => {
@@ -365,12 +366,14 @@ export default function CameraViewer({ camera, onClose, onLocate, onStep }: Came
               <div className="w-1 h-1 bg-[var(--gold-primary)]/50 absolute" />
             </div>
             {!externalOnly && streamType !== 'iframe' && (camera.feed_url || videoNode) && (
-              <CameraVision key={camera.id} media={{ id: String(camera.id), still: camera.feed_url, video: videoNode }} />
+              <CameraVision key={camera.id} makeModelTarget={makeModelTarget}
+                media={{ id: String(camera.id), still: camera.feed_url, video: videoNode }} />
             )}
           </div>
 
           {/* Advanced Tactical Footer */}
           <div className="bg-black border-t border-[var(--border-primary)] relative z-10">
+            <div ref={setMakeModelTarget} />
             {onStep && <div className="flex items-center justify-between border-b border-white/10 px-3 py-1 text-[10px] text-white/65">
               <span>Nearby cameras</span>
               <div className="flex items-center gap-1" aria-label="Browse camera previews" role="group">

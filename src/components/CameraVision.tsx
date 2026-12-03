@@ -1,12 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ScanLine, Square, Timer, X } from 'lucide-react';
 import { captureCameraFrame, frameBlob, type CameraMedia } from '@/lib/cameras/vehicle-frames';
 import { addReading, frameSignature, SAMPLE_MS, WATCH_MS, type Paint, type Vehicle, type WatchReading } from '@/lib/cameras/vehicle-vision';
 import type { VisionReply, VisionRequest } from '@/lib/cameras/vehicle-vision.worker';
+import VehicleMakeModel from './VehicleMakeModel';
 
-type Result = { url: string; width: number; height: number; kind: 'Video frame' | 'Snapshot'; vehicles: Vehicle[] };
+type Result = { url: string; blob: Blob; width: number; height: number; kind: 'Video frame' | 'Snapshot'; vehicles: Vehicle[] };
 type Run = { worker: Worker; cancel: AbortController; clock?: number; end?: number; timer?: number };
 type Phase = 'idle' | 'loading' | 'analyzing' | 'watching' | 'complete' | 'stopped' | 'failed';
 const EMPTY: WatchReading = { frames: 0, peak: 0 };
@@ -48,7 +50,7 @@ function shutdown(run: Run) {
   if (run.timer !== undefined) window.clearTimeout(run.timer);
 }
 
-function Frame({ result }: { result: Result }) {
+function Frame({ result, numbered }: { result: Result; numbered: boolean }) {
   const { width, height, vehicles, url } = result;
   const fontSize = Math.max(11, width * 0.031);
   return <div className="pointer-events-none absolute inset-0 z-30 bg-black" data-vehicle-analysis-frame>
@@ -56,7 +58,7 @@ function Frame({ result }: { result: Result }) {
       <image href={url} width={width} height={height} />
       {vehicles.map(({ box, paint, kind }, i) => {
         const x = box.x * width, y = box.y * height;
-        const text = kind === 'Car' ? `${paint} car` : kind;
+        const text = kind === 'Car' ? `${numbered ? `${i + 1} · ` : ''}${paint} car` : kind;
         const labelX = Math.min(x + 1, Math.max(0, width - fontSize * text.length * 0.64));
         return <g key={i} data-vehicle-box>
           <rect x={x} y={y} width={box.w * width} height={box.h * height} fill="none"
@@ -69,7 +71,7 @@ function Frame({ result }: { result: Result }) {
   </div>;
 }
 
-export default function CameraVision({ media }: { media: CameraMedia }) {
+export default function CameraVision({ media, makeModelTarget }: { media: CameraMedia; makeModelTarget: HTMLElement | null }) {
   const sources = useRef(media);
   const current = useRef<Run | null>(null);
   const displayed = useRef<string | null>(null);
@@ -141,7 +143,7 @@ export default function CameraVision({ media }: { media: CameraMedia }) {
             const url = URL.createObjectURL(blob);
             if (displayed.current) URL.revokeObjectURL(displayed.current);
             displayed.current = url;
-            setResult({ url, width, height, kind: frame.kind, vehicles: reply.vehicles });
+            setResult({ url, blob, width, height, kind: frame.kind, vehicles: reply.vehicles });
             reading = addReading(seen, signature, reply.vehicles.length, reading);
             setSummary(reading);
           }
@@ -176,7 +178,10 @@ export default function CameraVision({ media }: { media: CameraMedia }) {
   }
 
   return <>
-    {result && <Frame result={result} />}
+    {result && <Frame result={result} numbered={!active} />}
+    {result && !active && makeModelTarget && createPortal(
+      <VehicleMakeModel key={result.url} frame={result.blob} vehicles={result.vehicles} />, makeModelTarget,
+    )}
     {result && <div className="pointer-events-none absolute inset-x-2 top-2 z-40 max-w-fit rounded border border-cyan-300/50 bg-black/90 px-2 py-1 text-xs text-white">
       <span data-vehicle-count>{result.vehicles.length} {result.vehicles.length === 1 ? 'vehicle' : 'vehicles'}</span>
       <span className="ml-2 text-white/65">{result.kind} · On-device</span>
