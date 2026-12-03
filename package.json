@@ -27,7 +27,7 @@
     "test:cables": "node scripts/test-submarine-cables.mjs && node --test scripts/test-cable-layer.mjs",
     "test:provider-admin": "node scripts/test-provider-admin.mjs",
     "brand:assets": "node scripts/generate-brand-assets.mjs",
-    "test:cameras": "node scripts/test-worldwide-cameras.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/test-camera-previews.mjs scripts/test-vehicle-vision.mjs scripts/test-vehicle-make-model.mjs",
+    "test:cameras": "node scripts/test-worldwide-cameras.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/test-camera-previews.mjs scripts/test-vehicle-vision.mjs scripts/test-vehicle-make-model.mjs scripts/test-openrouter-camera.mjs",
     "test:fl511": "node scripts/test-fl511-cameras.mjs",
     "test:ny511": "node scripts/test-ny511-cameras.mjs",
     "test:dr-news": "node scripts/test-dr-news.mjs",

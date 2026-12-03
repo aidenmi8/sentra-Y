@@ -89,3 +89,34 @@ test('crop input rejects non-JPEG, oversized bodies and out-of-bounds images', a
   await assert.rejects(readVehicleCrop(request(await jpeg(48, 32))), { status: 422 });
   await assert.rejects(readVehicleCrop(request(await jpeg(800, 800))), { status: 422 });
 });
+
+test('OpenRouter sends just the selected JPEG to the chosen vision model and abstains on weak results', async () => {
+  const { askOpenRouterMakeModel } = await provider();
+  const jpeg = Buffer.from([255, 216, 255, 0]);
+  const key = 'sk-or-fixture-abcdefghij';
+  const signal = new AbortController().signal;
+  const model = 'workspace/vision';
+  const response = (item, finish_reason = 'stop') => Response.json({ choices: [
+    { message: { content: JSON.stringify(item) }, finish_reason },
+  ] });
+  const result = await askOpenRouterMakeModel(jpeg, key, model, signal, async (url, options) => {
+    assert.equal(url, 'https://openrouter.ai/api/v1/chat/completions');
+    assert.equal(options.headers.Authorization, 'Bearer ' + key);
+    assert.equal(options.redirect, 'error');
+    const job = JSON.parse(options.body);
+    assert.equal(job.model, model);
+    assert.equal(job.response_format.type, 'json_schema');
+    assert.equal(job.provider.require_parameters, true);
+    assert.deepEqual(job.messages[0].content[1], { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + jpeg.toString('base64') } });
+    assert.ok(!options.body.includes(key));
+    return response(identified);
+  });
+  assert.deepEqual(result, { make: 'Toyota', model: 'Corolla' });
+  assert.equal(await askOpenRouterMakeModel(jpeg, key, model, signal,
+    async () => response({ ...identified, confidence: 'low' })), null);
+  assert.equal(await askOpenRouterMakeModel(jpeg, key, model, signal,
+    async () => response(identified, 'length')), null);
+  await assert.rejects(askOpenRouterMakeModel(jpeg, key, model, signal,
+    async () => Response.json({ error: key }, { status: 402 })), error =>
+    error.status === 402 && !error.message.includes(key));
+});
