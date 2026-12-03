@@ -5,6 +5,8 @@ import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { createBasemapStyle, STREET_MIN_ZOOM, STREET_SOURCE, streetLayers, streetSource } from '@/lib/basemap';
 
+import CctvPreviews from './CctvPreviews';
+
 interface SentraMapProps {
   data: any;
   activeLayers: Record<string, boolean>;
@@ -14,6 +16,7 @@ interface SentraMapProps {
   onViewStateChange?: (vs: { zoom: number; latitude: number; longitude: number }) => void;
   initialView?: { lat: number; lng: number; zoom: number };
   flyToLocation?: { lat: number; lng: number; ts: number } | null;
+  cameraViewerOpen?: boolean;
   projection?: 'mercator' | 'globe';
   mapStyle?: string;
   sweepData?: any;
@@ -77,7 +80,7 @@ const CABLE_STATUS_LABEL: Record<string, string> = {
   not_operational: 'NOT OPERATIONAL',
 };
 
-function SentraMap({ data, activeLayers, onEntityClick, onMouseCoords, onRightClick, onViewStateChange, initialView = DEFAULT_INITIAL_VIEW, flyToLocation, projection = 'globe', mapStyle = 'dark', sweepData, scanTargets = [], demoMode = false, theme = 'core' }: SentraMapProps) {
+function SentraMap({ data, activeLayers, onEntityClick, onMouseCoords, onRightClick, onViewStateChange, initialView = DEFAULT_INITIAL_VIEW, flyToLocation, cameraViewerOpen = false, projection = 'globe', mapStyle = 'dark', sweepData, scanTargets = [], demoMode = false, theme = 'core' }: SentraMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const popupRef = useRef<maplibregl.Popup | null>(null);
@@ -1679,7 +1682,11 @@ function SentraMap({ data, activeLayers, onEntityClick, onMouseCoords, onRightCl
     }
   }, [mapReady, mapStyle]);
 
-  return <div ref={containerRef} data-map-ready={mapReady} className="absolute inset-0 w-full h-full" />;
+  return <div className="absolute inset-0 w-full h-full">
+    <div ref={containerRef} data-map-ready={mapReady} className="absolute inset-0 w-full h-full" />
+    {mapReady && activeLayers.cctv && Array.isArray(data.cameras) && <CctvPreviews mapRef={mapRef} cameras={data.cameras}
+      viewerOpen={cameraViewerOpen} onOpen={(camera, previewGroup) => onEntityClick?.({ ...camera, type: 'cctv', previewGroup })} />}
+  </div>;
 }
 
 export default memo(SentraMap);

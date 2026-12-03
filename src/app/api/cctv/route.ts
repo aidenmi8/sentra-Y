@@ -18,6 +18,7 @@ import { fetchPolandCameras } from './poland';
 import { fetchJapanCameras } from './japan';
 import { fetchFl511Cameras } from './fl511';
 import { fetchNy511Cameras } from './ny511';
+import { fetchMadridCameras } from './madrid';
 
 /**
  * Sentra Mi8 — Worldwide CCTV Camera API v2
@@ -406,6 +407,7 @@ const REGION_FETCHERS: Record<string, () => Promise<any[]>> = {
   'germany': fetchGermanyCameras,
   'france': fetchFranceCameras,
   'spain': fetchSpainCameras,
+  'madrid': fetchMadridCameras,
   'poland': fetchPolandCameras,
   'japan': fetchJapanCameras,
 };
@@ -455,6 +457,7 @@ function getRegionsForBounds(lat: number, lng: number, radius: number): string[]
   if (inGermany) regions.push('germany');
   if (inFrance) regions.push('france');
   if (inSpain) regions.push('spain');
+  if (lat >= 40.22 && lat <= 40.68 && lng >= -3.95 && lng <= -3.45) regions.push('madrid');
   if (inPoland) regions.push('poland');
 
   // Florida (FDOT FL511)

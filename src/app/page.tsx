@@ -18,6 +18,7 @@ import GlobalStatusBar from '@/components/GlobalStatusBar';
 import LiveAlerts from '@/components/LiveAlerts';
 import LiveStreamPlayer, { type LiveFeedMode } from '@/components/LiveStreamPlayer';
 import { createCableLayer, INITIAL_CABLE_LAYER_STATE, type CableLayerState } from '@/lib/cable-layer';
+import { stepPreview, type PreviewCamera } from '@/lib/cameras/previews';
 
 const SentraMap = dynamic(() => import('@/components/SentraMap'), { ssr: false });
 const LayerPanel = dynamic(() => import('@/components/LayerPanel'));
@@ -137,6 +138,13 @@ export default function Dashboard() {
   const [dossierLoading, setDossierLoading] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
   const [activeCamera, setActiveCamera] = useState<any>(null);
+  const stepCamera = useCallback((direction: -1 | 1) => {
+    setActiveCamera((current: { id: string; previewGroup?: PreviewCamera[] } | null) => {
+      if (!current?.previewGroup) return current;
+      const next = stepPreview(current.previewGroup, current.id, direction);
+      return next ? { ...next, type: 'cctv', previewGroup: current.previewGroup } : current;
+    });
+  }, []);
   const [spaceWeather, setSpaceWeather] = useState<any>(null);
   const [showLayers, setShowLayers] = useState(true);
   const [showMarkets, setShowMarkets] = useState(false);
@@ -991,6 +999,7 @@ export default function Dashboard() {
               zoom: mapView.zoom,
             }}
             flyToLocation={flyToLocation}
+            cameraViewerOpen={Boolean(activeCamera)}
             sweepData={sweepData}
             scanTargets={scanTargets}
             demoMode={demoMode}
@@ -1459,9 +1468,11 @@ export default function Dashboard() {
 
       {/* ── Camera Viewer ── */}
       <CameraViewer
+        key={activeCamera?.id}
         camera={activeCamera}
         onClose={() => setActiveCamera(null)}
         onLocate={(lat, lng) => setFlyToLocation({ lat, lng, ts: Date.now() })}
+        onStep={activeCamera?.previewGroup?.length > 1 ? stepCamera : undefined}
       />
 
       {/* ── Entity Graph Panel ── */}

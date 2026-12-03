@@ -2,13 +2,14 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ExternalLink, RefreshCw, MapPin, Camera, Maximize2, Play } from 'lucide-react';
+import { X, ExternalLink, RefreshCw, MapPin, Camera, Maximize2, Play, ChevronLeft, ChevronRight } from 'lucide-react';
 import Hls from 'hls.js';
 
 interface CameraViewerProps {
   camera: any | null;
   onClose: () => void;
   onLocate?: (lat: number, lng: number) => void;
+  onStep?: (direction: -1 | 1) => void;
 }
 
 function isFl511Camera(camera: any): boolean {
@@ -17,7 +18,7 @@ function isFl511Camera(camera: any): boolean {
   return String(camera.id || '').startsWith('fl511-');
 }
 
-export default function CameraViewer({ camera, onClose, onLocate }: CameraViewerProps) {
+export default function CameraViewer({ camera, onClose, onLocate, onStep }: CameraViewerProps) {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -249,7 +250,7 @@ export default function CameraViewer({ camera, onClose, onLocate }: CameraViewer
                   <button onClick={() => setFullscreen(!fullscreen)} className="hidden md:block p-1.5 rounded-sm bg-white/5 border border-white/10 hover:bg-[var(--text-primary)]/20 hover:border-[var(--text-primary)] transition-all" title="Toggle fullscreen">
                     <Maximize2 className="w-3 h-3 text-[var(--text-secondary)] hover:text-[var(--text-primary)]" />
                   </button>
-                  <button onClick={onClose} className="p-1.5 rounded-sm bg-red-900/30 border border-red-500/30 hover:bg-red-500/30 hover:border-red-500 transition-all ml-2">
+                  <button onClick={onClose} aria-label="Close camera" className="p-1.5 rounded-sm bg-red-900/30 border border-red-500/30 hover:bg-red-500/30 hover:border-red-500 transition-all ml-2">
                     <X className="w-4 h-4 md:w-3 md:h-3 text-red-400 hover:text-red-200" />
                   </button>
                 </div>
@@ -349,7 +350,7 @@ export default function CameraViewer({ camera, onClose, onLocate }: CameraViewer
               <div className="absolute top-3 left-3 flex items-center gap-2 bg-black/80 border border-[var(--gold-primary)]/50 px-2 py-1 shadow-[0_0_10px_rgba(0,0,0,0.8)]">
                 <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse shadow-[0_0_8px_#ef4444]" />
                 <span className="text-[8px] font-mono text-white tracking-[0.2em]">
-                  {streamType === 'hls' && !loading ? 'LIVE VIDEO' : streamType === 'jpg' ? (fl511Resolving ? 'STILL · STARTING VIDEO' : 'LIVE SAT-LINK') : 'LIVE FEED'}
+                  {streamType === 'hls' && !loading ? 'LIVE VIDEO' : streamType === 'jpg' || streamType === 'image' ? (fl511Resolving ? 'STILL · STARTING VIDEO' : 'SNAPSHOT') : 'LIVE FEED'}
                 </span>
               </div>
             )}
@@ -365,6 +366,15 @@ export default function CameraViewer({ camera, onClose, onLocate }: CameraViewer
 
           {/* Advanced Tactical Footer */}
           <div className="bg-black border-t border-[var(--border-primary)] relative z-10">
+            {onStep && <div className="flex items-center justify-between border-b border-white/10 px-3 py-1 text-[10px] text-white/65">
+              <span>Nearby cameras</span>
+              <div className="flex items-center gap-1" aria-label="Browse camera previews" role="group">
+                <button type="button" onClick={() => onStep(-1)} aria-label="Previous camera" title="Previous camera"
+                  className="grid h-8 w-8 place-items-center rounded border border-white/15 text-cyan-200 hover:bg-white/10"><ChevronLeft className="h-4 w-4" /></button>
+                <button type="button" onClick={() => onStep(1)} aria-label="Next camera" title="Next camera"
+                  className="grid h-8 w-8 place-items-center rounded border border-white/15 text-cyan-200 hover:bg-white/10"><ChevronRight className="h-4 w-4" /></button>
+              </div>
+            </div>}
             <div className="flex items-center justify-between px-3 py-1.5 border-b border-white/5">
               <div className="flex gap-4">
                 <div className="flex flex-col">
@@ -373,7 +383,7 @@ export default function CameraViewer({ camera, onClose, onLocate }: CameraViewer
                 </div>
                 <div className="flex flex-col border-l border-white/10 pl-4">
                   <span className="text-[6px] text-[var(--text-muted)] font-mono tracking-widest">STATUS</span>
-                  <span className="text-[8px] text-[var(--alert-green)] font-mono tracking-widest">ACTIVE / RECORDING</span>
+                  <span className="text-[8px] text-[var(--alert-green)] font-mono tracking-widest">{error ? 'UNAVAILABLE' : streamType === 'jpg' || streamType === 'image' ? 'SNAPSHOT' : 'FEED'}</span>
                 </div>
               </div>
               <div className="flex gap-3">

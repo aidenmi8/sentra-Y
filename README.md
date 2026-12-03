@@ -79,6 +79,10 @@ See the [runtime state-machine inventory](docs/runtime-state-machines.md) for wo
 
 ## Features
 
+### Map Camera Previews
+
+With the CCTV layer on, snapshot tiles appear at zoom 13 and above where supported cameras are visible. Open a tile in the camera viewer and use its arrow buttons to browse nearby previews. The tiles do not start video players. Camera images come directly from providers, including FDOT FL511 and the [Ayuntamiento de Madrid open traffic-camera catalog](https://datos.madrid.es/dataset/202088-0-trafico-camaras/information).
+
 ### Intelligence Layers
 - **16 toggleable data layers** with real-time entity counts
 - **GPU-accelerated rendering** — all map data rendered via WebGL, not DOM
