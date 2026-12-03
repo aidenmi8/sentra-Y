@@ -1,7 +1,10 @@
 import * as ort from 'onnxruntime-web/wasm';
-import { estimatePaint, vehicleBoxes, VISION_ASSETS, type Vehicle } from './vehicle-vision';
+import {
+  detectionRegions, estimatePaint, mapTileDetection, mergeVehicleDetections, vehicleBoxes, VISION_ASSETS,
+  type Detection, type Vehicle,
+} from './vehicle-vision';
 
-export type VisionRequest = { type: 'prepare' } | { type: 'analyze'; width: number; height: number; rgba: Uint8ClampedArray };
+export type VisionRequest = { type: 'prepare' } | { type: 'analyze'; width: number; height: number; rgba: Uint8ClampedArray; detail: boolean };
 export type VisionReply = { type: 'ready' } | { type: 'result'; vehicles: Vehicle[] } | { type: 'error'; message: string };
 
 const scope = self as unknown as {
@@ -29,23 +32,35 @@ scope.onmessage = async ({ data }) => {
     if (width < 1 || height < 1 || width > 640 || height > 640 || rgba.length !== width * height * 4) {
       throw new Error('Invalid frame');
     }
-    const rgb = new Uint8Array(width * height * 3);
-    for (let i = 0, j = 0; i < rgba.length; i += 4, j += 3) {
-      rgb[j] = rgba[i]; rgb[j + 1] = rgba[i + 1]; rgb[j + 2] = rgba[i + 2];
-    }
-    const input = new ort.Tensor('uint8', rgb, [1, height, width, 3]);
-    try {
-      const output = await detector.run({ [detector.inputNames[0]]: input });
+    const detections: Detection[] = [];
+    for (const region of detectionRegions(width, height, data.detail)) {
+      const rgb = new Uint8Array(region.w * region.h * 3);
+      for (let y = 0, j = 0; y < region.h; y++) {
+        let i = ((region.y + y) * width + region.x) * 4;
+        for (let x = 0; x < region.w; x++, i += 4, j += 3) {
+          rgb[j] = rgba[i]; rgb[j + 1] = rgba[i + 1]; rgb[j + 2] = rgba[i + 2];
+        }
+      }
+      const input = new ort.Tensor('uint8', rgb, [1, region.h, region.w, 3]);
       try {
-        const vehicles = vehicleBoxes(
-          output.detection_classes.data as Float32Array,
-          output.detection_scores.data as Float32Array,
-          output.detection_boxes.data as Float32Array,
-          Number(output.num_detections.data[0]),
-        ).map(detection => ({ ...detection, paint: estimatePaint(rgba, width, height, detection.box) }));
-        scope.postMessage({ type: 'result', vehicles });
-      } finally { for (const tensor of Object.values(output)) tensor.dispose(); }
-    } finally { input.dispose(); }
+        const output = await detector.run({ [detector.inputNames[0]]: input });
+        try {
+          const boxes = vehicleBoxes(
+            output.detection_classes.data as Float32Array,
+            output.detection_scores.data as Float32Array,
+            output.detection_boxes.data as Float32Array,
+            Number(output.num_detections.data[0]),
+          );
+          for (const found of boxes) {
+            const mapped = mapTileDetection(found, region, width, height);
+            if (mapped) detections.push(mapped);
+          }
+        } finally { for (const tensor of Object.values(output)) tensor.dispose(); }
+      } finally { input.dispose(); }
+    }
+    const vehicles = (data.detail ? mergeVehicleDetections(detections) : detections)
+      .map(detection => ({ ...detection, paint: estimatePaint(rgba, width, height, detection.box) }));
+    scope.postMessage({ type: 'result', vehicles });
   } catch {
     scope.postMessage({ type: 'error', message: 'Could not run the on-device vehicle detector in this browser.' });
   }

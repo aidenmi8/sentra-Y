@@ -11,11 +11,45 @@ export type WatchReading = { frames: number; peak: number };
 const vehicleClasses: Partial<Record<number, VehicleKind>> = { 3: 'Car', 4: 'Motorcycle', 6: 'Bus', 8: 'Truck' };
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
-function looksLikeSameBox(a: Box, b: Box) {
+function looksLikeSameBox(a: Box, b: Box, threshold = 0.65) {
   const width = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x));
   const height = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
   const overlap = width * height;
-  return overlap / (a.w * a.h + b.w * b.h - overlap) >= 0.65;
+  return overlap / (a.w * a.h + b.w * b.h - overlap) >= threshold;
+}
+
+type Region = Box;
+export function detectionRegions(width: number, height: number, detail: boolean): Region[] {
+  const full = { x: 0, y: 0, w: width, h: height };
+  if (!detail || width < 280 || height < 180) return [full];
+  const side = Math.min(width, height) * 0.7;
+  const w = Math.round(Math.max(width * 0.39, side)), h = Math.round(Math.max(height * 0.57, side));
+  const columns = (size: number) => [0, Math.round((width - size) / 2), width - size];
+  const tiles = [0, height - h].flatMap(y => columns(w).map(x => ({ x, y, w, h })));
+  if (width >= height * 1.25) {
+    // A tighter foreground pass gives vehicles near the camera more pixels in the detector input.
+    const nearW = Math.round(width * 0.42), nearH = Math.round(height * 0.42);
+    tiles.push(...columns(nearW).map(x => ({ x, y: height - nearH, w: nearW, h: nearH })));
+  }
+  return [full, ...tiles];
+}
+
+export function mapTileDetection(detection: Detection, tile: Region, width: number, height: number): Detection | null {
+  const { x, y, w, h } = detection.box;
+  const edge = 0.025;
+  if ((tile.x > 0 && x <= edge) || (tile.y > 0 && y <= edge)
+    || (tile.x + tile.w < width && x + w >= 1 - edge)
+    || (tile.y + tile.h < height && y + h >= 1 - edge)) return null;
+  return { ...detection, box: { x: (tile.x + x * tile.w) / width, y: (tile.y + y * tile.h) / height,
+    w: w * tile.w / width, h: h * tile.h / height } };
+}
+
+export function mergeVehicleDetections(detections: Detection[]) {
+  const kept: Detection[] = [];
+  for (const candidate of [...detections].sort((a, b) => b.score - a.score)) {
+    if (!kept.some(other => looksLikeSameBox(candidate.box, other.box, 0.45))) kept.push(candidate);
+  }
+  return kept;
 }
 
 export function vehicleBoxes(classes: ArrayLike<number | bigint>, scores: ArrayLike<number | bigint>, boxes: ArrayLike<number | bigint>, count = classes.length) {

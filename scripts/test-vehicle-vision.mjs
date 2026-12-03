@@ -58,3 +58,27 @@ test('snapshot routes are fixed to supported traffic providers and reject arbitr
   assert.equal(analysisSnapshot('https://example.com/anything'), null);
   assert.equal(analysisSnapshot('ny511-123'), null);
 });
+
+test('detail mode covers the frame with bounded overlapping tiles', async () => {
+  const { detectionRegions } = await vision();
+  const regions = detectionRegions(640, 360, true);
+  assert.deepEqual(detectionRegions(640, 360, false), [{ x: 0, y: 0, w: 640, h: 360 }]);
+  assert.ok(regions.length > 1 && regions.length <= 10);
+  for (const [x, y] of [[0, 0], [639, 359], [319, 179], [639, 0], [0, 359]]) {
+    assert.ok(regions.slice(1).some(r => r.x <= x && r.y <= y && x < r.x + r.w && y < r.y + r.h));
+  }
+  assert.equal(detectionRegions(100, 60, true).length, 1);
+});
+
+test('tile boxes map to the original image, reject clipped fragments, and merge duplicate detections', async () => {
+  const { mapTileDetection, mergeVehicleDetections } = await vision();
+  const tile = { x: 150, y: 0, w: 250, h: 220 };
+  const item = { kind: 'Car', score: 0.8, box: { x: 0.1, y: 0.2, w: 0.2, h: 0.2 } };
+  const mapped = mapTileDetection(item, tile, 500, 300);
+  assert.equal(mapped.box.x, 0.35);
+  assert.equal(mapped.box.w, 0.1);
+  assert.equal(mapTileDetection({ ...item, box: { ...item.box, x: 0 } }, tile, 500, 300), null);
+  const same = { ...mapped, score: 0.65, box: { ...mapped.box, x: 0.36 } };
+  const nearby = { ...mapped, score: 0.75, box: { ...mapped.box, x: 0.46 } };
+  assert.deepEqual(mergeVehicleDetections([same, mapped, nearby]), [mapped, nearby]);
+});

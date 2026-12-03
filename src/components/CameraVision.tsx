@@ -135,7 +135,7 @@ export default function CameraVision({ media, makeModelTarget }: { media: Camera
           const { width, height } = frame.canvas;
           const signature = frameSignature(frame.rgba, width, height);
           if (!seen.has(signature)) {
-            const reply = await work(worker, { type: 'analyze', width, height, rgba: frame.rgba },
+            const reply = await work(worker, { type: 'analyze', width, height, rgba: frame.rgba, detail: !watching },
               AbortSignal.any([signal, AbortSignal.timeout(12_000)]), [frame.rgba.buffer]);
             if (reply.type !== 'result' || current.current !== run) return;
             const blob = await frameBlob(frame.canvas);
@@ -183,7 +183,7 @@ export default function CameraVision({ media, makeModelTarget }: { media: Camera
       <VehicleMakeModel key={result.url} frame={result.blob} vehicles={result.vehicles} />, makeModelTarget,
     )}
     {result && <div className="pointer-events-none absolute inset-x-2 top-2 z-40 max-w-fit rounded border border-cyan-300/50 bg-black/90 px-2 py-1 text-xs text-white">
-      <span data-vehicle-count>{result.vehicles.length} {result.vehicles.length === 1 ? 'vehicle' : 'vehicles'}</span>
+      <span data-vehicle-count>{result.vehicles.length} {result.vehicles.length === 1 ? 'vehicle' : 'vehicles'} detected</span>
       <span className="ml-2 text-white/65">{result.kind} · On-device</span>
       {paints.size > 0 && <ul className="mt-1 flex max-w-[min(300px,72vw)] flex-wrap gap-x-2 gap-y-0.5 text-[10px]">
         {[...paints].sort((a, b) => b[1] - a[1]).map(([paint, count]) => <li key={paint} className="flex items-center gap-1">
