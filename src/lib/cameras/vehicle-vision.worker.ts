@@ -1,6 +1,6 @@
 import * as ort from 'onnxruntime-web/webgpu';
 import {
-  detectionRegions, estimatePaint, mapTileDetection, mergeVehicleDetections,
+  createFramePaintReader, detectionRegions, mapTileDetection, mergeVehicleDetections,
   type Detection, type Vehicle,
 } from './vehicle-vision';
 import { decodeYolox, letterbox } from './yolox';
@@ -41,8 +41,9 @@ scope.onmessage = async ({ data }) => {
         } finally { for (const tensor of Object.values(output)) tensor.dispose(); }
       } finally { input.dispose(); }
     }
+    const readPaint = createFramePaintReader(rgba, width, height);
     const vehicles = mergeVehicleDetections(detections)
-      .map(detection => ({ ...detection, paint: estimatePaint(rgba, width, height, detection.box) }));
+      .map(detection => ({ ...detection, paint: readPaint(detection.box) }));
     scope.postMessage({ type: 'result', vehicles });
   } catch {
     scope.postMessage({ type: 'error', message: 'Could not run the on-device vehicle detector in this browser.' });

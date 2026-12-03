@@ -2,7 +2,7 @@
 import * as ort from 'onnxruntime-web/webgpu';
 import { decodeSix, paddedSize, type Processor, type VideoBox, type VideoCommand, type VideoReply } from './yolo-video';
 import { decodeYolox } from './yolox';
-import { estimatePaint, mergeVehicleDetections } from './vehicle-vision';
+import { createFramePaintReader, mergeVehicleDetections } from './vehicle-vision';
 import { openDetector } from './yolo-session';
 
 const scope = self as unknown as {
@@ -54,8 +54,9 @@ async function infer(frame: VideoFrame) {
       const boxes: VideoBox[] = custom ? decodeSix(data, out.dims, pad, confidence)
         : mergeVehicleDetections(decodeYolox(data, width, height)).filter(d => d.score >= confidence)
           .map(d => ({ ...d.box, label: d.kind.toLowerCase(), score: d.score }));
+      const readPaint = createFramePaintReader(rgba, 640, 640, pad);
       for (const box of boxes) if (box.label === 'car')
-        box.paint = estimatePaint(rgba, 640, 640, { x: (pad.x + box.x * pad.w) / 640, y: (pad.y + box.y * pad.h) / 640, w: box.w * pad.w / 640, h: box.h * pad.h / 640 });
+        box.paint = readPaint({ x: (pad.x + box.x * pad.w) / 640, y: (pad.y + box.y * pad.h) / 640, w: box.w * pad.w / 640, h: box.h * pad.h / 640 });
       const now = performance.now(), latencyMs = now - began;
       scope.postMessage({
         type: 'result', reading: {

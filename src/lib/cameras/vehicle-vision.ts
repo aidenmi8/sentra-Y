@@ -60,21 +60,65 @@ function pixelPaint(r: number, g: number, b: number): Paint | null {
   if (hue < 42) return 'Orange';
   if (hue < 68) return 'Yellow';
   if (hue < 165) return 'Green';
-  if (hue < 260) return 'Blue';
+  // In dim road footage a small absolute blue cast can look highly saturated.
+  // Do not turn those shadow or glass pixels into votes for body paint.
+  if (hue < 260) return chroma >= Math.max(48, max * .30) ? 'Blue' : null;
   return 'Purple';
 }
 
-export function estimatePaint(rgba: Uint8ClampedArray, width: number, height: number, box: Box): Paint {
+type ShadowTint = { rg: number; bg: number };
+
+// Use a sparse grid of source pixels, never the letterbox padding. Require a
+// bright neutral reference and a consistent cool bias in shadows across the frame.
+function findShadowTint(rgba: Uint8ClampedArray, width: number, area: Box): ShadowTint | null {
+  const shadows: (ShadowTint & { quadrant: number })[] = [];
+  const lights = new Set<number>();
+  let bright = 0;
+  for (let row = 0; row < 24; row++) for (let col = 0; col < 32; col++) {
+    const x = Math.floor(area.x + (col + .5) * area.w / 32);
+    const y = Math.floor(area.y + (row + .5) * area.h / 24);
+    const i = 4 * (y * width + x), r = rgba[i], g = rgba[i+1], b = rgba[i+2];
+    const spread = Math.max(r, g, b) - Math.min(r, g, b);
+    const quadrant = Number(col >= 16) + 2 * Number(row >= 12);
+    if (g >= 135 && g <= 230 && spread <= 16) { lights.add(quadrant); bright++; }
+    if (g >= 32 && g <= 110 && spread <= 44 && Math.min(r, b) >= 12) {
+      shadows.push({ rg: r - g, bg: b - g, quadrant });
+    }
+  }
+  if (bright < 16 || lights.size < 2 || shadows.length < 24) return null;
+  const median = (channel: keyof ShadowTint) => shadows.map(s => s[channel]).sort((a, b) => a - b)[shadows.length >> 1];
+  const rg = median('rg'), bg = median('bg');
+  if (rg < -18 || rg > -2 || bg < 6 || bg > 24 || bg - rg < 14) return null;
+  const agreeing = shadows.filter(s => Math.abs(s.rg - rg) <= 8 && Math.abs(s.bg - bg) <= 8);
+  return agreeing.length >= shadows.length * .45 && new Set(agreeing.map(s => s.quadrant)).size >= 3
+    ? { rg, bg } : null;
+}
+
+export function createFramePaintReader(rgba: Uint8ClampedArray, width: number, height: number,
+  area: Box = { x: 0, y: 0, w: width, h: height }) {
+  let tint: ShadowTint | null | undefined;
+  return (box: Box) => {
+    if (tint === undefined) tint = findShadowTint(rgba, width, area);
+    return estimatePaint(rgba, width, height, box, tint);
+  };
+}
+
+export function estimatePaint(rgba: Uint8ClampedArray, width: number, height: number, box: Box, tint: ShadowTint | null = null): Paint {
   if (box.w * width < 16 || box.h * height < 14) return 'Unknown';
   const x0 = Math.floor((box.x + box.w * 0.25) * width), x1 = Math.ceil((box.x + box.w * 0.75) * width);
-  const band = (top: number, bottom: number): Paint => {
+  const band = (top: number, bottom: number, correctShadows = false): Paint => {
     const y0 = Math.floor((box.y + box.h * top) * height), y1 = Math.ceil((box.y + box.h * bottom) * height);
     const counts = new Map<Paint, number>();
     const step = Math.max(1, Math.floor(Math.min(x1 - x0, y1 - y0) / 12));
     let total = 0, usable = 0;
     for (let y = y0; y < y1 && y < height; y += step) for (let x = x0; x < x1 && x < width; x += step) {
       const i = (y * width + x) * 4;
-      const paint = pixelPaint(rgba[i], rgba[i + 1], rgba[i + 2]);
+      const r = rgba[i], g = rgba[i + 1], b = rgba[i + 2];
+      let paint = pixelPaint(r, g, b);
+      if (!paint && correctShadows && tint && r <= g && g <= b && g >= 32 && g <= 110 && b - r <= 44
+        && Math.abs(r - g - tint.rg) <= 8 && Math.abs(b - g - tint.bg) <= 8) {
+        paint = g <= 68 ? 'Black' : 'Gray';
+      }
       total++;
       if (paint) { usable++; counts.set(paint, (counts.get(paint) ?? 0) + 1); }
     }
@@ -85,7 +129,28 @@ export function estimatePaint(rgba: Uint8ClampedArray, width: number, height: nu
   };
   // Two agreeing patches, not a dark window or a single sunlit reflection.
   const votes = [band(.15, .35), band(.40, .58), band(.62, .79)];
-  return votes.find(p => p !== 'Unknown' && votes.filter(other => other === p).length >= 2) ?? 'Unknown';
+  const paint = votes.find(p => p !== 'Unknown' && votes.filter(other => other === p).length >= 2) ?? 'Unknown';
+  // A blue windshield cannot replace evidence from the two body patches.
+  if (paint === 'Blue' && (votes[0] !== 'Blue' || votes[2] !== 'Blue')) return 'Unknown';
+  if (paint === 'Unknown' && tint) {
+    const roof = band(.15, .35, true);
+    if ((roof === 'Black' || roof === 'Gray') && roof === band(.62, .79, true)) return roof;
+  }
+  return paint;
+}
+
+type PaintObservation = Pick<Vehicle, 'kind' | 'paint'> | { label: string; paint?: Paint };
+
+export function summarizeCarPaint(detections: readonly PaintObservation[]) {
+  const paints = new Map<Paint, number>();
+  let carCount = 0;
+  for (const detection of detections) {
+    if ('kind' in detection ? detection.kind !== 'Car' : detection.label !== 'car') continue;
+    const paint = detection.paint ?? 'Unknown';
+    paints.set(paint, (paints.get(paint) ?? 0) + 1);
+    carCount++;
+  }
+  return { carCount, paints };
 }
 
 export function frameSignature(rgba: Uint8ClampedArray, width: number, height: number) {

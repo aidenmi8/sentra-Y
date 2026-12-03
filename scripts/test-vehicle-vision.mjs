@@ -56,6 +56,73 @@ test('paint can use matching roof and hood pixels when the windshield is dark', 
 
 const vision = () => import('../src/lib/cameras/vehicle-vision.ts');
 
+function paintBands(roof, middle, lower) {
+  const side = 48;
+  const rgba = new Uint8ClampedArray(side * side * 4);
+  for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
+    const edge = Math.min(x, y, side - 1 - x, side - 1 - y) < 2;
+    const rgb = edge ? [34, 211, 238] : y < .38 * side ? roof : y < .60 * side ? middle : lower;
+    rgba.set([...rgb, 255], (y * side + x) * 4);
+  }
+  return [rgba, side, side, { x: 0, y: 0, w: 1, h: 1 }];
+}
+
+test('cool shadow samples from FL511-566 are not sufficient evidence of blue paint', async () => {
+  const { estimatePaint } = await vision();
+  assert.equal(estimatePaint(...paintBands([44, 58, 74], [75, 91, 107], [55, 71, 87])), 'Unknown');
+  assert.equal(estimatePaint(...paintBands([41, 53, 76], [42, 54, 76], [41, 50, 69])), 'Unknown');
+});
+
+test('blue needs body evidence, not a windshield reflection or cyan box border', async () => {
+  const { estimatePaint } = await vision();
+  const blue = [48, 78, 161], white = [223, 226, 230], navy = [19, 40, 83];
+  assert.equal(estimatePaint(...paintBands(blue, blue, white)), 'Unknown');
+  assert.equal(estimatePaint(...paintBands(white, blue, white)), 'White');
+  assert.equal(estimatePaint(...paintBands(blue, white, blue)), 'Blue');
+  assert.equal(estimatePaint(...paintBands(navy, navy, navy)), 'Blue');
+});
+
+test('frame calibration needs neutral references; it can recover neutral paint without erasing saturated blue', async () => {
+  const { createFramePaintReader } = await vision();
+  const side = 160, rgba = new Uint8ClampedArray(side * side * 4);
+  const boxes = [{ x: .10, y: .40, w: .25, h: .25 }, { x: .60, y: .40, w: .25, h: .25 }];
+  const read = (references) => {
+    for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
+      const k = boxes.findIndex(b => x >= side * b.x && x < side * (b.x + b.w) && y >= side * b.y && y < side * (b.y + b.h));
+      const rgb = k === 0 ? [44, 58, 74] : k === 1 ? [19, 40, 83]
+        : references && (x + y) % 17 < 8 ? [170, 171, 168] : [61, 73, 90];
+      rgba.set([...rgb, 255], 4 * (y * side + x));
+    }
+    return boxes.map(createFramePaintReader(rgba, side, side));
+  };
+  assert.deepEqual(read(false), ['Unknown', 'Blue']);
+  assert.deepEqual(read(true), ['Black', 'Blue']);
+});
+
+test('letterbox padding is not a lighting reference', async () => {
+  const { createFramePaintReader } = await vision();
+  const side = 160, rgba = new Uint8ClampedArray(side * side * 4);
+  for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
+    const padding = y < 40 || y >= 120;
+    rgba.set(padding ? [180, 180, 180, 255] : [44, 58, 74, 255], (y * side + x) * 4);
+  }
+  const box = { x: .25, y: .40, w: .25, h: .25 };
+  assert.equal(createFramePaintReader(rgba, side, side)(box), 'Black');
+  assert.equal(createFramePaintReader(rgba, side, side, { x: 0, y: 40, w: 160, h: 80 })(box), 'Unknown');
+});
+
+test('snapshot and live legends count paint for cars only, including unknowns', async () => {
+  const { summarizeCarPaint } = await vision();
+  for (const detections of [
+    [{ kind: 'Car', paint: 'White' }, { kind: 'Car', paint: 'Unknown' }, { kind: 'Truck', paint: 'Blue' }],
+    [{ label: 'car', paint: 'White' }, { label: 'car' }, { label: 'truck', paint: 'Blue' }],
+  ]) {
+    const { carCount, paints } = summarizeCarPaint(detections);
+    assert.equal(carCount, 2);
+    assert.deepEqual([...paints], [['White', 1], ['Unknown', 1]]);
+  }
+});
+
 test('paint estimate abstains on dark, tiny, and conflicting crops', async () => {
   const { estimatePaint } = await vision();
   const size = 64;

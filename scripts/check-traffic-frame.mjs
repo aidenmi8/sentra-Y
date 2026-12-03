@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import * as ort from 'onnxruntime-web/wasm';
 import sharp from 'sharp';
 import { decodeYolox, letterbox, MODEL_FILE } from '../src/lib/cameras/yolox.ts';
-import { detectionRegions, estimatePaint, mapTileDetection, mergeVehicleDetections } from '../src/lib/cameras/vehicle-vision.ts';
+import { createFramePaintReader, detectionRegions, mapTileDetection, mergeVehicleDetections } from '../src/lib/cameras/vehicle-vision.ts';
 
 const [file, crop] = process.argv.slice(2);
 if (!file) throw new Error('Provide a local camera image, optionally followed by left,top,width,height.');
@@ -31,8 +31,9 @@ try {
       } finally { for (const output of Object.values(outputs)) output.dispose(); }
     } finally { input.dispose(); }
   }
+  const readPaint = createFramePaintReader(data, width, height);
   const vehicles = mergeVehicleDetections(detections).map(d => ({
-    kind: d.kind, score: Number(d.score.toFixed(2)), paint: estimatePaint(data, width, height, d.box),
+    kind: d.kind, score: Number(d.score.toFixed(2)), paint: readPaint(d.box),
     box: [d.box.x, d.box.y, d.box.w, d.box.h].map(v => Number(v.toFixed(3))),
   }));
   console.log(JSON.stringify({ width, height, milliseconds: Math.round(performance.now() - start), vehicles }, null, 2));

@@ -2,6 +2,8 @@
 
 **Analyze** runs one full view plus four overlapping detail crops on eligible frames, suppresses duplicate boxes, and estimates car paint from agreeing body regions. **Watch 30s** uses one full-frame pass on live video. The in-frame count is occupancy; the separate arrows count observed vehicle centers crossing the horizontal line up or down. Snapshots never contribute passages. A temporary match is discarded on gaps or ambiguous neighbors. This is not a count of all traffic through the interchange.
 
+The paint legend counts only cars, not every vehicle in the frame. Both Analyze and Watch sample the provider image or video before Sentra draws boxes, labels or controls. A blue estimate needs agreement from two body regions; the windshield alone is not enough. A consistent cool cast across the frame's shadows can support a black or gray estimate when bright neutral references are present. Otherwise ambiguous paint stays **Unknown**.
+
 The default weights are the [OpenCV Zoo YOLOX-S detector](https://github.com/opencv/opencv_zoo/tree/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/object_detection_yolox), not an Ultralytics export. Its input is top-left-padded RGB in the 0-255 range; its raw output needs decoding and duplicate suppression. The build verifies the 35,858,002-byte artifact against its pinned SHA-256. The browser loads it on demand. YOLO classes do **not** predict paint or make/model. Shadows, glass, distant cars and compressed stills limit what we can infer; the optional make/model provider is separate.
 
 ## Live pipeline

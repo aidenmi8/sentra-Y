@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ScanLine, Square, Timer, X } from 'lucide-react';
 import { captureCameraFrame, frameBlob, type CameraMedia } from '@/lib/cameras/vehicle-frames';
-import { addReading, frameSignature, SAMPLE_MS, WATCH_MS, type Paint, type Vehicle, type WatchReading } from '@/lib/cameras/vehicle-vision';
+import { addReading, frameSignature, SAMPLE_MS, summarizeCarPaint, WATCH_MS, type Paint, type Vehicle, type WatchReading } from '@/lib/cameras/vehicle-vision';
 import type { VisionReply, VisionRequest } from '@/lib/cameras/vehicle-vision.worker';
 import { COUNT_LINE, PassageCounter } from '@/lib/cameras/passage-counter';
 import { startYoloVideo } from '@/lib/cameras/useYoloVideo';
@@ -100,14 +100,9 @@ export default function CameraVision({ media, makeModelTarget }: { media: Camera
   }, []);
 
   const active = phase === 'loading' || phase === 'analyzing' || phase === 'watching';
-  const paints = new Map<Paint, number>();
-  for (const car of result?.vehicles ?? []) {
-    if (car.kind === 'Car') paints.set(car.paint, (paints.get(car.paint) ?? 0) + 1);
-  }
-  for (const b of live?.boxes ?? []) {
-    if (b.label === 'car') paints.set(b.paint ?? 'Unknown', (paints.get(b.paint ?? 'Unknown') ?? 0) + 1);
-  }
-  const count = live?.boxes.length ?? result?.vehicles.length ?? 0;
+  const detections = live?.boxes ?? result?.vehicles ?? [];
+  const count = detections.length;
+  const { carCount, paints } = summarizeCarPaint(detections);
 
   function stop(run: Run, next: Phase) {
     if (current.current !== run) return;
@@ -258,12 +253,15 @@ export default function CameraVision({ media, makeModelTarget }: { media: Camera
       <span data-vehicle-count>{count} {count === 1 ? 'vehicle' : 'vehicles'} in frame</span>
       <span className="ml-2 text-white/65" title={live ? `${live.backend} · ${live.fps.toFixed(1)} fps · ${Math.round(live.latencyMs)} ms · ${live.dropped} dropped at worker` : undefined}>{live ? 'Video frame' : result?.kind} · On-device</span>
       {watch && (live || result?.kind === 'Video frame') && <p className="text-amber-200">Line crossings: {passages ? `↑ ${passages.up} · ↓ ${passages.down}` : 'Awaiting continuous video'}</p>}
-      {paints.size > 0 && <ul className="mt-1 flex max-w-[min(300px,72vw)] flex-wrap gap-x-2 gap-y-0.5 text-[10px]">
-        {[...paints].sort((a, b) => b[1] - a[1]).map(([paint, count]) => <li key={paint} className="flex items-center gap-1">
-          <span className="h-2 w-2 rounded-sm border border-white/50" style={{ background: SWATCH[paint] }} />
-          {count} {paint}
-        </li>)}
-      </ul>}
+      {carCount > 0 && <div className="mt-1 text-[10px]">
+        <span className="text-white/70">Estimated paint · {carCount} {carCount === 1 ? 'car' : 'cars'}</span>
+        <ul aria-label="Estimated car paint" className="flex max-w-[min(300px,72vw)] flex-wrap gap-x-2 gap-y-0.5">
+          {[...paints].sort((a, b) => b[1] - a[1]).map(([paint, count]) => <li key={paint} className="flex items-center gap-1">
+            <span className="h-2 w-2 rounded-sm border border-white/50" style={{ background: SWATCH[paint] }} />
+            {count} {paint}
+          </li>)}
+        </ul>
+      </div>}
     </div>}
     <div className="absolute inset-x-2 bottom-2 z-40 flex flex-wrap items-end gap-1.5">
       {active ? <button type="button" className={BUTTON} onClick={() => { if (current.current) { stop(current.current, 'stopped'); setLive(null); } }}>
