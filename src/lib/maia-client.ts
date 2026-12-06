@@ -12,8 +12,10 @@ export type ResolvedEnd = Termination & {portKey:string|null;portName:string|nul
 export type ConnectionDetail = Connection & {a:ResolvedEnd;z:ResolvedEnd};
 export type AlarmMap = {byNode:Record<string,number>;bySite:Record<string,number>;partial:boolean};
 export type Notice = {id:string;message:string;time:string;nodeId?:string;siteId?:string;severity?:string;ack?:boolean;type:string};
+export type Alarm = Notice & {nodeName?:string;siteName?:string;deviceId?:string;portId?:string;portName?:string;
+  intfId?:string;intfName?:string;subIntfId?:string;subIntfName?:string;linkId?:string};
 export type Page<T> = {items:T[];next:string|null};
-export type RouterInfo = {name:string;status:string|null;url:string|null;ports:NetworkPort[];interfaces:{id:string;port:string;type:string;mbps:number|null}[]};
+export type RouterInfo = {id:string;name:string;locationName:string|null;status:string|null;url:string|null;ports:NetworkPort[];interfaces:{id:string;port:string;type:string;mbps:number|null}[]};
 export type Metric = {name:string;route:string;kind:string;required:string[]};
 export const localOrigin = () => typeof window!=='undefined' && window.location.origin==='http://localhost:3005';
 let opened=false;

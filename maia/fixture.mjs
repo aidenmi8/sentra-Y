@@ -10,7 +10,7 @@ export async function fixture(method,path,q={}) {
     {id:'l1',name:'Caribbean transit',transportType:'internet',linkType:'internal',overallState:'unhealthy',source:end('r1','w7'),dest:end('r2','e4')},
     {id:'l2',name:'Miami backup',transportType:'fiber',linkType:'internal',overallState:'healthy',source:end('r1','w8'),dest:end('r3','b1')},
   ];
-  const alarm={id:'a1',severity:'high',type:'linkDown',message:'Fixture: backup link is down',nodeId:'r1',siteId:'s1',raisedAt:new Date(Date.now()-90000).toISOString()};
+  const alarm={id:'a1',severity:'high',type:'linkDown',message:'Fixture: transit port link is down',nodeId:'r1',siteId:'s1',portId:'w7',portName:'Port 7',raisedAt:new Date(Date.now()-90000).toISOString()};
   const event={id:'e1',nodeId:'r1',siteId:'s1',type:'linkChange',message:'Fixture: link state changed',timestamp:alarm.raisedAt};
   if(path==='config/nodeTopology')return {nodes:ids.map((id,i)=>({id,type:'node',node:{name:names[i],location:[{latitude:25.77,longitude:-80.19},{latitude:18.46,longitude:-66.11},{latitude:25.77,longitude:-80.19},null][i]}})),edges:[{id:'e-link',src:'r1',dst:'r2',link:{id:'l1',name:'Caribbean transit',overallState:'unhealthy'}}]};
   if(path==='config/sites')return sites;
@@ -19,14 +19,15 @@ export async function fixture(method,path,q={}) {
   if(path==='config/link/l1'||path==='config/link/l2')return links.find(l=>path==='config/link/'+l.id);
   if(path==='alarms/count')return {acknowledged:0,unacknowledged:1};
   if(path==='alarms')return {items:(!q.nodeId||q.nodeId==='r1')&&(!q.siteId||q.siteId==='s1')&&(!q['severity[eq]']||q['severity[eq]']==='high')&&q['acknowledged[eq]']!=='true'?[alarm]:[],pageInfo:{hasMore:false}};
-  if(path==='events')return {events:(!q.nodeId||q.nodeId==='r1')&&(!q.siteId||q.siteId==='s1')&&(!q.type||q.type===event.type)?[event]:[],hasMore:false};
+  if(path==='events')return {events:(!q.nodeId||q.nodeId==='r1')&&(!q.siteId||q.siteId==='s1')&&(!q.linkId||q.linkId==='l1')&&!q.deviceId&&
+    (!q.startTime||event.timestamp>=q.startTime)&&(!q.endTime||event.timestamp<=q.endTime)&&(!q.type||q.type===event.type)?[event]:[],hasMore:false};
   if(path==='events/e1')return event;
   if(path==='events/types')return {types:[{type:event.type}]};
   if(path==='config/msp/edgeNode')return {nodes:sites.filter(s=>!q['locationName[eq]']||q['locationName[eq]']===s.pbcLocation?.name)
     .slice(0,Number(q.limit??100)).map(s=>({id:s.nodeId,name:s.name,locationId:s.pbcLocation?.id})),hasMore:false};
   if(path.startsWith('config/msp/edgeNode/')){
     const node=path.split('/').pop(), inventory={r1:[['w7',7,'internet'],['w8',8,'fiber']],r2:[['e4',4,'internet']],r3:[['b1',1,'fiber']]};
-    return {id:node,name:names[ids.indexOf(node)],operationStatus:'ready',interfaces:[{id:'wan1',portId:'1',interfaceType:'fabric',speed:1000}],
+    return {id:node,name:names[ids.indexOf(node)],location:sites.find(s=>s.nodeId===node)?.pbcLocation,operationStatus:'ready',interfaces:[{id:'wan1',portId:'1',interfaceType:'fabric',speed:1000}],
       switchPorts:(inventory[node]??[]).map(([id,index,transport])=>({id,switchPortName:'Port '+index,switchPortIndex:index,switchPortTransportType:transport}))};
   }
   if(path==='config/link/l2/paths')return {pathGroups:[],hasMore:false};

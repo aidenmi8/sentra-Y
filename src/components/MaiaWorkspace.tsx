@@ -3,21 +3,25 @@ import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, ExternalLink, MapPin, Network, RefreshCw, X } from 'lucide-react';
 import type { Map as Globe } from 'maplibre-gl';
-import { openMaia, useMaiaOpen, useRead, type Topology, type Named, type ConnectionDetail, type Router, type Site, type Notice, type AlarmMap, type Page, type RouterInfo } from '@/lib/maia-client';
+import { openMaia, useMaiaOpen, useRead, type Topology, type Named, type ConnectionDetail, type Router, type Site, type Alarm, type AlarmMap, type Page, type RouterInfo } from '@/lib/maia-client';
+import MaiaAlarmDetail from './MaiaAlarmDetail';
 import MaiaMap from './MaiaMap';
 import { MaiaTraffic, MaiaTriage, Enrollment } from './MaiaTools';
 import { State, Connections, Locations, LinkEnd, PortList } from './MaiaInventory';
 import styles from './maia.module.css';
 
-function Queue({tab,scope,site,refresh,locate}:{tab:'alarms'|'events';scope:string;site:string;refresh:number;locate:(id:string,site?:string)=>void}){
-  const [severity,setSeverity]=useState(''),[filter,setFilter]=useState(''),[cursors,setCursors]=useState<string[]>([]),[event,setEvent]=useState('');
-  const page=useRead<Page<Notice>>(tab,{node:site?'':scope,site,severity,type:tab==='events'?filter:'',ack:tab==='alarms'&&filter?filter==='yes':undefined,cursor:cursors.at(-1)},refresh,30000);
+type QueueState={severity:string;filter:string;cursors:string[]};
+function Queue({tab,scope,site,refresh,locate,initial,inspect}:{tab:'alarms'|'events';scope:string;site:string;refresh:number;locate:(id:string,site?:string)=>void;initial?:QueueState;inspect:(a:Alarm,state:QueueState)=>void}){
+  const [severity,setSeverity]=useState(initial?.severity??''),[filter,setFilter]=useState(initial?.filter??''),[cursors,setCursors]=useState<string[]>(initial?.cursors??[]),[event,setEvent]=useState('');
+  const page=useRead<Page<Alarm>>(tab,{node:site?'':scope,site,severity,type:tab==='events'?filter:'',ack:tab==='alarms'&&filter?filter==='yes':undefined,cursor:cursors.at(-1)},refresh,30000);
   return <><div className={styles.row}>{tab==='alarms'?<>
     <select aria-label="Severity" value={severity} onChange={e=>{setSeverity(e.target.value);setCursors([]);}}><option value="">All severities</option>{['critical','high','medium','low'].map(v=><option key={v}>{v}</option>)}</select>
     <select aria-label="Acknowledgement" value={filter} onChange={e=>{setFilter(e.target.value);setCursors([]);}}><option value="">All alarms</option><option value="no">Unacknowledged</option><option value="yes">Acknowledged</option></select></>:
     <input aria-label="Filter by event type" placeholder="Exact event type" value={filter} onChange={e=>{setFilter(e.target.value);setCursors([]);setEvent('');}}/>}</div>
     <State reading={page}/>{page.data?.items.length===0&&<p>No matching {tab}.</p>}
-    {page.data?.items.map(n=><article key={n.id}><div className={styles.row}><strong>{n.severity??n.type}</strong><small>{new Date(n.time).toLocaleString()}</small></div><p>{n.message}</p>
+    {page.data?.items.map(n=><article key={n.id}>{tab==='alarms'?<button className={styles.alarmRow} aria-label={'Inspect alarm: '+n.message} onClick={()=>inspect(n,{severity,filter,cursors})}>
+      <span><strong>{n.severity??n.type}</strong><small>{new Date(n.time).toLocaleString()}</small><span>{n.message}</span></span><ArrowRight size={15}/></button>:
+      <><div className={styles.row}><strong>{n.type}</strong><small>{new Date(n.time).toLocaleString()}</small></div><p>{n.message}</p></>}
       <div className={styles.row}>{(n.nodeId||n.siteId)&&<button onClick={()=>locate(n.nodeId??'',n.siteId)}><MapPin size={13}/>{n.siteId||n.nodeId}</button>}
       {tab==='alarms'?<small>{n.ack?'Acknowledged':'Unacknowledged'} · Read-only</small>:<button onClick={()=>setEvent(n.id)}>Event details</button>}</div>
       {event===n.id&&<MaiaTriage key={event} event={event}/>}</article>)}
@@ -54,9 +58,10 @@ function RouterDetails({router,refresh,portKey,choose,openLink}:{router:Named;re
     {intf&&<MaiaTraffic key={intf} node={router.id} intf={intf} capacity={info.data?.interfaces.find(i=>i.id===intf)?.mbps??null} refresh={refresh}/>}</details>
     <details><summary>Latest telemetry</summary><State reading={latest}/>{latest.data?.map((s,i)=><p key={i}>{s.name} · {s.value} · {new Date(s.time).toLocaleString()}</p>)}</details></>;
 }
-type View={kind:'home'|'links'|'locations'}|{kind:'group';ids:string[]}|{kind:'site';site:Site}|{kind:'location'|'link';item:Named}|{kind:'router';item:Named;port:string};
+type Tab='overview'|'alarms'|'events';
+type View=({kind:'home'|'links'|'locations'}|{kind:'group';ids:string[]}|{kind:'site';site:Site}|{kind:'location'|'link';item:Named}|{kind:'router';item:Named;port:string}|{kind:'alarm';notice:Alarm}) & {tab?:Tab;queue?:QueueState};
 function Workspace({map}:{map:Globe|null}){
-  const [tick,reload]=useState(0),[tab,setTab]=useState<'overview'|'alarms'|'events'>('overview'),[trail,setTrail]=useState<View[]>([{kind:'home'}]);
+  const [tick,reload]=useState(0),[trail,setTrail]=useState<View[]>([{kind:'home'}]);
   const view=trail[trail.length-1],scope=view.kind==='router'?view.item.id:'', site=view.kind==='site'?view.site.id:'';
   const status=useRead<{mode:string}>('status',{},tick);
   const on=['fixture','live'].includes(status.data?.mode??'')&&!status.error;
@@ -67,7 +72,10 @@ function Workspace({map}:{map:Globe|null}){
     for(const s of sites.data??[])if(s.nodeId&&alarmMap.data?.bySite[s.id])out[s.nodeId]=(out[s.nodeId]??0)+alarmMap.data.bySite[s.id];return out;
   },[alarmMap.data,sites.data]);
   const nodeById=(id:string)=>graph.data?.nodes.find(n=>n.id===id);
-  const go=(v:View,reset=false)=>{setTab('overview');setTrail(t=>reset?[{kind:'home'},v]:[...t,v]);};
+  const tab=view.tab??'overview';
+  const setTab=(tab:Tab)=>setTrail(t=>[...t.slice(0,-1),{...t[t.length-1],tab,queue:undefined}]);
+  const inspect=(notice:Alarm,queue:QueueState)=>setTrail(t=>[...t.slice(0,-1),{...t[t.length-1],queue},{kind:'alarm',notice}]);
+  const go=(v:View,reset=false)=>setTrail(t=>reset?[{kind:'home'},v]:[...t,v]);
   const router=(item:Named,port='',reset=false)=>{go({kind:'router',item,port},reset);const point=nodeById(item.id)?.point;
     if(point)map?.easeTo({center:point,zoom:Math.max(map.getZoom(),7),duration:500});};
   const openLink=(l:Named)=>go({kind:'link',item:{id:l.id,name:l.name}});
@@ -82,8 +90,8 @@ function Workspace({map}:{map:Globe|null}){
       <button title="Refresh network data" aria-label="Refresh network data" onClick={()=>reload(i=>i+1)}><RefreshCw size={16}/></button>
       <button title="Close Maia Network" aria-label="Close Maia Network" onClick={()=>openMaia(false)}><X size={17}/></button></header>
       <section>{!on?<><State reading={status}/><p>{status.error?'Start the local Maia connector and retry.':'Maia connection is not configured.'}</p></>:<>
-        {view.kind!=='home'&&<div className={styles.row}><button onClick={()=>{setTrail(t=>t.slice(0,-1));setTab('overview');}}><ArrowLeft size={14}/> Back</button>
-          <button onClick={()=>{setTrail([{kind:'home'}]);setTab('overview');}}>Network overview</button></div>}
+        {view.kind!=='home'&&<div className={styles.row}><button onClick={()=>setTrail(t=>t.slice(0,-1))}><ArrowLeft size={14}/> Back</button>
+          <button onClick={()=>setTrail([{kind:'home'}])}>Network overview</button></div>}
         {heading&&<h3>{heading}</h3>}
         {['home','router','site'].includes(view.kind)&&<nav>{(['overview','alarms','events'] as const).map(v=><button key={v} aria-pressed={v===tab} onClick={()=>setTab(v)}>{v}</button>)}</nav>}
         {tab==='overview'?<>
@@ -104,7 +112,9 @@ function Workspace({map}:{map:Globe|null}){
             <RouterDetails key={scope} router={view.item} refresh={tick} portKey={view.port} openLink={openLink} choose={port=>setTrail(t=>[...t.slice(0,-1),{...view,port}])}/>)}
           {view.kind==='links'&&<Connections refresh={tick} onPick={openLink}/>}
           {view.kind==='link'&&<LinkDetails key={view.item.id} link={view.item} refresh={tick} open={router}/>}
-          </>:<Queue key={[tab,scope,site].join(':')} tab={tab} scope={scope} site={site} refresh={tick} locate={locate}/>}</>}
+          {view.kind==='alarm'&&<MaiaAlarmDetail key={view.notice.id} alarm={view.notice} refresh={tick} sites={sites} routerName={nodeById(view.notice.nodeId??'')?.name}
+            openRouter={router} openSite={site=>go({kind:'site',site})} openLink={openLink}/>}
+          </>:<Queue key={[tab,scope,site].join(':')} tab={tab} scope={scope} site={site} refresh={tick} locate={locate} initial={view.queue} inspect={inspect}/>}</>}
       </section></aside>,document.body)}</>;
 }
 export default function MaiaWorkspace({map}:{map:Globe|null}){return useMaiaOpen()?<Workspace map={map}/>:null;}

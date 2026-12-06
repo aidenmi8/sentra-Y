@@ -24,6 +24,19 @@ export function array(value) {
   if (!Array.isArray(value)) throw new Fault(502, 'Unexpected Maia response.');
   return value;
 }
+function alarmContext(alarm) {
+  const fields = ['nodeName','siteName','deviceId','portId','portName','intfId','intfName','subIntfId','subIntfName'];
+  const context = Object.fromEntries(fields.filter(k=>typeof alarm[k]==='string' && alarm[k].trim()).map(k=>[k,alarm[k]]));
+  const links = new Set([alarm.linkId,alarm.details?.linkId,alarm.details?.fabricLinkId].filter(v=>typeof v==='string' && /^[\w:-]{1,200}$/.test(v)));
+  if(links.size===1)context.linkId=[...links][0];
+  return context;
+}
+function alarmEventQuery(args) {
+  if(!['nodeId','siteId','deviceId','linkId'].includes(args.scope)) throw new Fault(400,'Missing event scope.');
+  const time=Date.parse(required(args.time)), period=30*60*1000;
+  if(!Number.isFinite(time)||Math.abs(time)>8.64e15-period)throw new Fault(400,'Invalid alarm time.');
+  return {[args.scope]:id(args.target),startTime:new Date(time-period).toISOString(),endTime:new Date(time+period).toISOString(),limit:'25'};
+}
 export function topology(raw) {
   const nodes = array(raw.nodes).map(n => {
     const meta = n.node ?? n.externalFabric ?? n.externalMsp ?? {};
@@ -93,22 +106,22 @@ export function makeReader(call, dashboardTemplate) {
       }
       return {byNode,bySite,partial:true};
     }
-    if (action === 'alarms' || action === 'events') {
-      const alarms = action === 'alarms', q = {limit:'100'};
-      if (args.limit !== undefined) {
+    if (action === 'alarms' || action === 'events' || action === 'alarmEvents') {
+      const alarms = action === 'alarms', related = action === 'alarmEvents', q = related ? alarmEventQuery(args) : {limit:'100'};
+      if (!related && args.limit !== undefined) {
         if (!Number.isInteger(args.limit) || args.limit < 1 || args.limit > 100) throw new Fault(400,'Invalid page size.');
         q.limit=String(args.limit);
       }
-      if (args.node) q.nodeId = id(args.node);
-      if (args.site) q.siteId = id(args.site);
+      if (!related && args.node) q.nodeId = id(args.node);
+      if (!related && args.site) q.siteId = id(args.site);
       if (args.cursor) q[alarms ? 'cursor' : 'after'] = required(args.cursor,4096);
       if (alarms && ['critical','high','medium','low'].includes(args.severity)) q['severity[eq]'] = args.severity;
       if (alarms && typeof args.ack === 'boolean') q['acknowledged[eq]'] = String(args.ack);
-      if (!alarms && args.type) q.type = required(args.type);
-      const raw = await get(action,q), info = alarms ? raw.pageInfo : raw;
-      if (!info || (info.hasMore && !info.nextCursor)) throw new Fault(502,'Incomplete page metadata.');
+      if (action==='events' && args.type) q.type = required(args.type);
+      const raw = await get(alarms?'alarms':'events',q), info = alarms ? raw.pageInfo : raw;
+      if (!info || (info.hasMore && (!info.nextCursor || info.nextCursor===args.cursor))) throw new Fault(502,'Incomplete page metadata.');
       return { items: array(alarms ? raw.items : raw.events).map(e => ({ id: e.id, nodeId:e.nodeId, siteId:e.siteId,
-        type:e.type, message:e.message, severity:e.severity, ack:!!e.acknowledgedAt, time:e.raisedAt ?? e.timestamp })),
+        type:e.type, message:e.message, severity:e.severity, ack:!!e.acknowledgedAt, time:e.raisedAt ?? e.timestamp, ...(alarms?alarmContext(e):{}) })),
         next:info.hasMore ? info.nextCursor : null };
     }
     if (action === 'event') {
@@ -124,7 +137,7 @@ export function makeReader(call, dashboardTemplate) {
         if (dash.protocol === 'https:' && !dash.username && !dash.password) url = dash.href;
       }
       if(n.id!==args.id)throw new Fault(502,'Unexpected router in Maia response.');
-      return { id:n.id, name:n.name, ports:portInventory(n), status:typeof n.operationStatus === 'string' ? n.operationStatus : null,
+      return { id:n.id, name:n.name, locationName:n.location?.name || n.locationId || null, ports:portInventory(n), status:typeof n.operationStatus === 'string' ? n.operationStatus : null,
         interfaces:array(n.interfaces ?? []).map(i=>({id:i.id,port:i.portId,type:i.interfaceType,mbps:i.speed || null})), url };
     }
     if (action === 'latest') {

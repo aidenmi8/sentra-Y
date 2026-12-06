@@ -17,7 +17,7 @@ export function portInventory(node) {
     const port={key:'if:'+(i.id??index),kind:'Interface',label:text(i.portId),
       role:text(i.interfaceType),transport:null,rate:i.speed>0?i.speed+' Mbps':null,refs:[]};
     if(!bound.length)rows.push(port);
-    for(const row of bound.length?bound:[port])row.refs.push(ref('interface',i.id));
+    for(const row of bound.length?bound:[port])row.refs.push(ref('interface',i.id),ref('physical',i.portId));
     for(const sub of [...(i.subInterfaces??[]),...(i.generatedSubInterfaces??[])]){
       const exact=matches(sub.id);
       for(const row of exact.length?exact:bound.length?bound:[port])row.refs.push(ref('subinterface',sub.id));

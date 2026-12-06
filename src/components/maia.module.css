@@ -17,3 +17,5 @@
 .panel .portList button{display:block;border:1px solid #34474c;min-width:0;padding:5px}
 .ends{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
 .linkEnd{display:flex;flex-direction:column;gap:3px;border-top:2px solid #68bcc7;padding:6px 0;overflow-wrap:anywhere}
+.panel .alarmRow{display:flex;justify-content:space-between;width:100%;padding:6px 3px}
+.alarmRow>span{min-width:0}.alarmRow svg{flex:none}.alarmRow small{margin:2px 0}
