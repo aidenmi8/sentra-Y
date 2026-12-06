@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { CableLayerState } from '@/lib/cable-layer';
 import type { AisOverviewState } from '@/lib/use-ais-overview';
+import MaiaToggle from './MaiaToggle';
 
 interface LayerGroup {
   label: string;
@@ -238,6 +239,7 @@ function LayerPanel({ data, activeLayers, setActiveLayers, isMobile, theme = 'co
               {group.fullLabel}
             </div>
             <div className="grid grid-cols-2 gap-2">
+              {group.label === 'NETWORK' && <MaiaToggle />}
               {group.layers.map((layer) => {
                 const isLayerActive = activeLayers[layer.key];
                 const count = layer.key === 'ais_overview' ? aisOverview.snapshot?.ships.length ?? null : getCount(layer.dataKey);
@@ -418,6 +420,7 @@ function LayerPanel({ data, activeLayers, setActiveLayers, isMobile, theme = 'co
                       {group.fullLabel}
                     </div>
                     <div className="flex flex-col gap-1.5">
+                      {group.label === 'NETWORK' && <MaiaToggle />}
                       {group.layers.map((layer) => {
                         const isLayerActive = activeLayers[layer.key];
                         const count = layer.key === 'ais_overview' ? aisOverview.snapshot?.ships.length ?? null : getCount(layer.dataKey);

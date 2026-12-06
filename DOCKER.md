@@ -247,3 +247,5 @@ public traffic-authority feeds · Crypto (BTC) → `blockstream.info` · Crypto
 open-source explorer) · IPTV country playlists → [iptv-org](https://github.com/iptv-org/iptv)
 public M3U lists · OFAC SDN sanctions → [OpenSanctions](https://www.opensanctions.org)
 mirror (CC-BY 4.0) · Telegram OSINT → public `t.me/s/<channel>` web preview.
+
+For the optional, localhost-only Network Intel connector, see [Connect Maia Edge](docs/maia-network.md).

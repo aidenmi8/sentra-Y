@@ -36,6 +36,11 @@ const nextConfig: NextConfig = {
           { key: 'X-XSS-Protection', value: '1; mode=block' },
         ],
       },
+      {
+        source: '/(.*)',
+        has: [{ type: 'host', value: 'localhost' }],
+        headers: [{ key: 'Content-Security-Policy', value: "default-src 'self' 'unsafe-inline' 'unsafe-eval' https: wss: data: blob:; connect-src 'self' https: wss: data: blob: http://localhost:3006;" }],
+      },
     ];
   },
 };

@@ -7,6 +7,7 @@ import { createBasemapStyle, STREET_MIN_ZOOM, STREET_SOURCE, streetLayers, stree
 import { formatAisPositionAge, type AisOverviewSnapshot } from '@/lib/ais-overview';
 
 import CctvPreviews from './CctvPreviews';
+import MaiaWorkspace from './MaiaWorkspace';
 
 interface SentraMapProps {
   data: any;
@@ -1742,6 +1743,7 @@ function SentraMap({ data, aisOverview, activeLayers, onEntityClick, onMouseCoor
 
   return <div className="absolute inset-0 w-full h-full">
     <div ref={containerRef} data-map-ready={mapReady} className="absolute inset-0 w-full h-full" />
+    <MaiaWorkspace map={mapReady ? mapRef.current : null} />
     {mapReady && activeLayers.cctv && Array.isArray(data.cameras) && <CctvPreviews mapRef={mapRef} cameras={data.cameras}
       viewerOpen={cameraViewerOpen} onOpen={(camera, previewGroup) => onEntityClick?.({ ...camera, type: 'cctv', previewGroup })} />}
   </div>;

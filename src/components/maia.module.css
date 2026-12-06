@@ -1,0 +1,19 @@
+.panel{position:fixed;z-index:410;right:12px;top:70px;bottom:52px;width:min(370px,calc(100vw - 24px));display:flex;flex-direction:column;border:1px solid #355159;border-radius:5px;background:#0c1114;color:#e4ecec;box-shadow:0 10px 28px #0008;font:13px/1.4 system-ui,sans-serif;overflow:hidden;pointer-events:auto}
+.panel header,.row,.panel nav{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.panel header{padding:12px 10px;background:#162125;border-bottom:1px solid #355159;flex-wrap:nowrap}
+.panel header h2{font-size:16px;font-weight:650;margin:0;flex:1}
+.panel header small{max-width:100px}
+.panel>section{padding:12px;overflow:auto;overscroll-behavior:contain}
+.panel h3{font-size:13px;font-weight:650;margin:12px 0 5px;color:#a6dfdb}
+.panel p{margin:5px 0}.panel small{display:block;color:#a4b7bd;font-size:11px}.panel b,.warn{color:#f1b580}
+.panel article,.panel details{border-top:1px solid #304147;margin-top:8px;padding:8px 0}
+.panel select,.panel input:not([type=checkbox]),.panel textarea{background:#171e21;color:#f1f4f5;border:1px solid #49575a;padding:5px;border-radius:3px;width:100%;min-width:0}
+.panel label{display:block;margin:6px 0}.panel button,.panel a{display:inline-flex;align-items:center;gap:5px;background:transparent;color:#b7edf0;margin:2px 4px 2px 0;padding:4px;border-radius:3px;text-align:left;overflow-wrap:anywhere;max-width:100%;cursor:pointer}
+.panel button:disabled{opacity:.45;cursor:default}.panel button:hover:not(:disabled),.panel button:focus-visible,.panel button[aria-pressed=true]{background:#22383d;color:white}
+.panel nav{margin:10px 0;border-bottom:1px solid #355159}.panel nav button{text-transform:capitalize}.row>*{min-width:0}.panel summary{cursor:pointer}
+@media(max-width:600px){.panel{top:auto;max-height:68dvh;bottom:12px}.panel header{padding:8px}}
+.panel .listItem{display:flex;width:100%;border-bottom:1px solid #26373b;padding:6px 2px}
+.portList{max-height:210px;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:6px 0}
+.panel .portList button{display:block;border:1px solid #34474c;min-width:0;padding:5px}
+.ends{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.linkEnd{display:flex;flex-direction:column;gap:3px;border-top:2px solid #68bcc7;padding:6px 0;overflow-wrap:anywhere}

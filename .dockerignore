@@ -6,6 +6,7 @@ build
 public/vendor/vehicle/
 
 # Local env / secrets
+maia/
 .env
 .env.local
 .env*.local

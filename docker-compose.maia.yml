@@ -1,0 +1,28 @@
+services:
+  maia:
+    build: ./maia
+    ports:
+      - "127.0.0.1:3006:3006"
+    networks: [maia_only]
+    user: "${MAIA_LOCAL_UID:-10001}:${MAIA_LOCAL_GID:-10001}"
+    volumes:
+      - ${HOME}/.config/sentra/maia/state:/state
+      - ${HOME}/.config/sentra/maia/${MAIA_CREDENTIAL_DIR_NAME:-readonly}:/run/secrets/maia:ro
+    environment:
+      MAIA_MODE: ${MAIA_MODE:-disabled}
+      MAIA_BASE_URL: ${MAIA_BASE_URL:-}
+      MAIA_API_ORIGIN: ${MAIA_API_ORIGIN:-}
+      MAIA_AUTH_HEADER: ${MAIA_AUTH_HEADER:-}
+      MAIA_DASHBOARD_TEMPLATE: ${MAIA_DASHBOARD_TEMPLATE:-}
+      MAIA_TENANT: ${MAIA_TENANT:-}
+      MAIA_YUBIKEY_AAGUIDS: ${MAIA_YUBIKEY_AAGUIDS:-}
+      MAIA_BIND: 0.0.0.0
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+networks:
+  maia_only:
+    ipam:
+      config:
+        - subnet: "${MAIA_DOCKER_SUBNET:-10.248.30.0/28}"

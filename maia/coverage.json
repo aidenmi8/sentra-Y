@@ -1,0 +1,1353 @@
+{
+  "title": "Maia Edge Cloud Services",
+  "version": "1.0.0",
+  "sha256": "3a63b932fb99f94e5d91d8dae6068d0a583b82c404f7fbd3a034dfbf8ab76e77",
+  "paths": 226,
+  "operations": [
+    {
+      "key": "GET /api/v1/alarms",
+      "operationId": "get-active-alarms",
+      "status": "implemented-not-live-verified"
+    },
+    {
+      "key": "POST /api/v1/alarms/acknowledge",
+      "operationId": "acknowledge-alarms",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/alarms/count",
+      "operationId": "get-active-alarm-count",
+      "status": "implemented-not-live-verified"
+    },
+    {
+      "key": "POST /api/v1/alarms/unacknowledge",
+      "operationId": "unacknowledge-alarms",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/commands/device",
+      "operationId": "get-devices-v1",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/commands/device/{deviceId}/capabilities",
+      "operationId": "get-device-capabilities-v1",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/commands/device/{deviceId}/frontDisplay",
+      "operationId": "front-display-v1",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/commands/device/{deviceId}/serviceStatus",
+      "operationId": "get-service-status-v1",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/commands/diagnostics/actions",
+      "operationId": "list-diagnostic-actions-v1",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/commands/diagnostics/actions/{actionId}",
+      "operationId": "get-diagnostic-action-v1",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/commands/diagnostics/bouncePort",
+      "operationId": "submit-bounce-port-v1",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/commands/diagnostics/checkInternetConnectivity",
+      "operationId": "submit-check-internet-connectivity-v1",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/commands/diagnostics/checkLinkConnectivity",
+      "operationId": "submit-check-link-connectivity-v1",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/commands/diagnostics/dhcpClientManageLease",
+      "operationId": "submit-dhcp-client-manage-lease-v1",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/commands/diagnostics/dpLogLevel",
+      "operationId": "submit-dp-log-level-v1",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/commands/diagnostics/ikeFlowTrace",
+      "operationId": "submit-ike-flow-trace-v1",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/commands/diagnostics/ikePing",
+      "operationId": "submit-ike-ping-v1",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/commands/diagnostics/linkTraceroute",
+      "operationId": "submit-link-traceroute-v1",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/commands/diagnostics/logCollection",
+      "operationId": "submit-log-collection-v1",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/commands/diagnostics/packetCapture",
+      "operationId": "submit-packet-capture-v1",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/commands/diagnostics/techSupport",
+      "operationId": "submit-tech-support-v1",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/commands/lifecycle/operationGroup",
+      "operationId": "create-lifecycle-operation-group-v1",
+      "status": "pending"
+    },
+    {
+      "key": "DELETE /api/v1/commands/lifecycle/operationGroup/{groupId}",
+      "operationId": "delete-lifecycle-operation-group-v1",
+      "status": "pending"
+    },
+    {
+      "key": "PATCH /api/v1/commands/lifecycle/operationGroup/{groupId}",
+      "operationId": "change-lifecycle-operation-group-schedule-v1",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/commands/lifecycle/operationGroup/{groupId}/operations",
+      "operationId": "add-operation-to-lifecycle-operation-group-v1",
+      "status": "pending"
+    },
+    {
+      "key": "DELETE /api/v1/commands/lifecycle/operationGroup/{groupId}/operations/{operationId}",
+      "operationId": "delete-lifecycle-operation-v1",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/commands/lifecycle/operations",
+      "operationId": "get-lifecycle-operations-v1",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/commands/lifecycle/versions",
+      "operationId": "get-lifecycle-versions-v1",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/authorization/check",
+      "operationId": "check-authorization",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/customer/{customerOrgId}/services/pathGroup",
+      "operationId": "create-path-group-to-service",
+      "status": "pending"
+    },
+    {
+      "key": "PATCH /api/v1/config/edgeNode/{nodeId}/dynamicSwitchPort/{switchPortId}",
+      "operationId": "update-dynamic-switch-port-of-node",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/edgeNode/{nodeId}/dynamicSwitchPort/{switchPortId}/move",
+      "operationId": "move-dynamic-switch-port-of-node",
+      "status": "pending"
+    },
+    {
+      "key": "PATCH /api/v1/config/edgeNode/{nodeId}/switchPort/{switchPortId}",
+      "operationId": "update-switch-port-of-node",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/link",
+      "operationId": "get-links",
+      "status": "implemented-not-live-verified"
+    },
+    {
+      "key": "POST /api/v1/config/link",
+      "operationId": "create-link",
+      "status": "pending"
+    },
+    {
+      "key": "DELETE /api/v1/config/link/{linkId}",
+      "operationId": "delete-link",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/link/{linkId}",
+      "operationId": "get-link",
+      "status": "implemented-not-live-verified"
+    },
+    {
+      "key": "PATCH /api/v1/config/link/{linkId}",
+      "operationId": "update-link",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/link/{linkId}/paths",
+      "operationId": "get-link-paths",
+      "status": "implemented-not-live-verified"
+    },
+    {
+      "key": "GET /api/v1/config/msp/attachment",
+      "operationId": "get-attachments",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/msp/attachment",
+      "operationId": "create-attachment",
+      "status": "pending"
+    },
+    {
+      "key": "DELETE /api/v1/config/msp/attachment/{attachmentId}",
+      "operationId": "delete-attachment",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/edgeNode",
+      "operationId": "get-edge-node-list",
+      "status": "implemented-not-live-verified"
+    },
+    {
+      "key": "POST /api/v1/config/msp/edgeNode",
+      "operationId": "create-edge-node",
+      "status": "pending"
+    },
+    {
+      "key": "DELETE /api/v1/config/msp/edgeNode/{nodeId}",
+      "operationId": "delete-edge-node",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/edgeNode/{nodeId}",
+      "operationId": "get-edge-node",
+      "status": "implemented-not-live-verified"
+    },
+    {
+      "key": "PATCH /api/v1/config/msp/edgeNode/{nodeId}",
+      "operationId": "update-edge-node",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/edgeNode/{nodeId}/config/{version}",
+      "operationId": "get-edge-node-config-version",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/edgeNode/{nodeId}/connectedPathGroups",
+      "operationId": null,
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/edgeNode/{nodeId}/connectedSites",
+      "operationId": "get-edge-node-connected-sites",
+      "status": "pending"
+    },
+    {
+      "key": "PATCH /api/v1/config/msp/edgeNode/{nodeId}/interface/{interfaceId}",
+      "operationId": "update-interface-of-edge-node",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/msp/edgeNode/{nodeId}/interface/{interfaceId}/subInterface",
+      "operationId": "add-sub-interface-to-edge-node",
+      "status": "pending"
+    },
+    {
+      "key": "DELETE /api/v1/config/msp/edgeNode/{nodeId}/interface/{interfaceId}/subInterface/{subInterfaceId}",
+      "operationId": "delete-sub-interface-of-node",
+      "status": "pending"
+    },
+    {
+      "key": "PATCH /api/v1/config/msp/edgeNode/{nodeId}/interface/{interfaceId}/subInterface/{subInterfaceId}",
+      "operationId": "update-sub-interface-of-edge-node",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/egressTrafficClass",
+      "operationId": "get-egress-traffic-class-profiles",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/msp/egressTrafficClass",
+      "operationId": "add-egress-traffic-class-profile",
+      "status": "pending"
+    },
+    {
+      "key": "DELETE /api/v1/config/msp/egressTrafficClass/{egressTrafficClassProfileId}",
+      "operationId": "delete-egress-traffic-class-profile",
+      "status": "pending"
+    },
+    {
+      "key": "PUT /api/v1/config/msp/egressTrafficClass/{egressTrafficClassProfileId}",
+      "operationId": "update-egress-traffic-class-profile",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/externalFabric",
+      "operationId": "list-external-fabrics",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/msp/externalFabric",
+      "operationId": "create-external-fabric",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/externalFabric/supportedFabrics",
+      "operationId": "list-supported-external-fabrics",
+      "status": "pending"
+    },
+    {
+      "key": "DELETE /api/v1/config/msp/externalFabric/{externalFabricId}",
+      "operationId": "delete-external-fabric",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/externalFabric/{externalFabricId}",
+      "operationId": "get-external-fabric",
+      "status": "pending"
+    },
+    {
+      "key": "PATCH /api/v1/config/msp/externalFabric/{externalFabricId}",
+      "operationId": "update-external-fabric",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/externalFabric/{externalFabricId}/ports",
+      "operationId": "list-external-fabric-ports",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/externalMsp",
+      "operationId": "list-external-msps",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/ingressTrafficClass",
+      "operationId": "get-ingress-traffic-class-profile",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/msp/ingressTrafficClass",
+      "operationId": "add-ingress-traffic-class-profile",
+      "status": "pending"
+    },
+    {
+      "key": "DELETE /api/v1/config/msp/ingressTrafficClass/{ingressTrafficClassProfileId}",
+      "operationId": "delete-ingress-traffic-class-profile",
+      "status": "pending"
+    },
+    {
+      "key": "PUT /api/v1/config/msp/ingressTrafficClass/{ingressTrafficClassProfileId}",
+      "operationId": "update-ingress-traffic-class-profile",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/inventory",
+      "operationId": "get-msp-inventory",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/msp/inventory/assign",
+      "operationId": "assign-node-to-device",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/msp/inventory/claim",
+      "operationId": "claim-inventory-item",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/msp/inventory/unassign",
+      "operationId": "unassign-node-from-device",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/location",
+      "operationId": "list-locations",
+      "status": "implemented-not-live-verified"
+    },
+    {
+      "key": "POST /api/v1/config/msp/location",
+      "operationId": "create-location",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/location/services",
+      "operationId": "get-services-by-location",
+      "status": "pending"
+    },
+    {
+      "key": "DELETE /api/v1/config/msp/location/{locationId}",
+      "operationId": "delete-location",
+      "status": "pending"
+    },
+    {
+      "key": "PATCH /api/v1/config/msp/location/{locationId}",
+      "operationId": "update-location",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/marketplace/providers",
+      "operationId": "get-marketplace-providers",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/marketplace/settings",
+      "operationId": "get-marketplace-settings",
+      "status": "pending"
+    },
+    {
+      "key": "PATCH /api/v1/config/msp/marketplace/settings",
+      "operationId": "update-marketplace-settings",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/nnis",
+      "operationId": "get-nnis",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/msp/nnis",
+      "operationId": "create-nni",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/nnis/discover",
+      "operationId": "discover-nnis",
+      "status": "pending"
+    },
+    {
+      "key": "DELETE /api/v1/config/msp/nnis/{nniId}",
+      "operationId": "delete-nni",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/nnis/{nniId}",
+      "operationId": "get-nni",
+      "status": "pending"
+    },
+    {
+      "key": "PATCH /api/v1/config/msp/nnis/{nniId}",
+      "operationId": "update-nni",
+      "status": "pending"
+    },
+    {
+      "key": "DELETE /api/v1/config/msp/node/{nodeId}/switch",
+      "operationId": "remove-switch-from-node",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/msp/node/{nodeId}/switch",
+      "operationId": "add-switch-to-node",
+      "status": "pending"
+    },
+    {
+      "key": "DELETE /api/v1/config/msp/node/{nodeId}/switch/assignment",
+      "operationId": "unassign-switch-assignment",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/msp/node/{nodeId}/switch/assignment",
+      "operationId": "assign-switch-to-virtual-node",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/msp/node/{nodeId}/switch/mode",
+      "operationId": "migrate-switch-mode",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/organization/{organizationId}/thirdpartyProfile",
+      "operationId": "get-thirdparty-profile-list-for-msp",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/peerSites",
+      "operationId": "get-peer-sites",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/msp/peerSites/request",
+      "operationId": "request-peer-site",
+      "status": "pending"
+    },
+    {
+      "key": "DELETE /api/v1/config/msp/peerSites/{peerSiteRequestId}",
+      "operationId": "revoke-peer-site",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/peerSites/{peerSiteRequestId}",
+      "operationId": "get-peer-site",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/msp/peerSites/{peerSiteRequestId}/accept",
+      "operationId": "accept-peer-site",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/siteConnector/{connectorId}/node",
+      "operationId": "get-node-for-site-connector",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/slaProfile",
+      "operationId": "get-sla-profiles",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/msp/slaProfile",
+      "operationId": "add-sla-profile",
+      "status": "pending"
+    },
+    {
+      "key": "DELETE /api/v1/config/msp/slaProfile/{slaProfileId}",
+      "operationId": "delete-sla-profile",
+      "status": "pending"
+    },
+    {
+      "key": "PUT /api/v1/config/msp/slaProfile/{slaProfileId}",
+      "operationId": "update-sla-profile",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/switchInventory",
+      "operationId": "get-switch-inventory",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/vxcInvitations",
+      "operationId": "get-vxc-invitations",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/msp/vxcInvitations",
+      "operationId": "create-vxc-invitation",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/msp/vxcInvitations/redeem",
+      "operationId": "redeem-vxc-invitation",
+      "status": "pending"
+    },
+    {
+      "key": "DELETE /api/v1/config/msp/vxcInvitations/{vxcInvitationId}",
+      "operationId": "revoke-vxc-invitation",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/vxcInvitations/{vxcInvitationId}",
+      "operationId": "get-vxc-invitation",
+      "status": "pending"
+    },
+    {
+      "key": "PATCH /api/v1/config/msp/vxcInvitations/{vxcInvitationId}",
+      "operationId": "update-vxc-invitation",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/msp/vxcInvitations/{vxcInvitationId}/issue",
+      "operationId": "issue-vxc-invitation",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/vxcs",
+      "operationId": "get-vxcs",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/vxcs/providers",
+      "operationId": "list-nni-providers",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/msp/vxcs/request",
+      "operationId": "request-vxc",
+      "status": "pending"
+    },
+    {
+      "key": "DELETE /api/v1/config/msp/vxcs/{vxcId}",
+      "operationId": "revoke-vxc",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/msp/vxcs/{vxcId}",
+      "operationId": "get-vxc",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/msp/vxcs/{vxcId}/accept",
+      "operationId": "accept-vxc",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/msp/vxcs/{vxcId}/requestChanges",
+      "operationId": "request-vxc-changes",
+      "status": "pending"
+    },
+    {
+      "key": "DELETE /api/v1/config/msp/vxcs/{vxcId}/updateRequest",
+      "operationId": "revoke-vxc-update",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/msp/vxcs/{vxcId}/updateRequest",
+      "operationId": "request-vxc-update",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/msp/vxcs/{vxcId}/updateRequest/accept",
+      "operationId": "accept-vxc-update",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/nodeTopology",
+      "operationId": "get-node-topology",
+      "status": "implemented-not-live-verified"
+    },
+    {
+      "key": "GET /api/v1/config/orders/bought",
+      "operationId": "get-orders-bought",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/orders/sold",
+      "operationId": "get-orders-sold",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/orders/vxcs",
+      "operationId": "get-vxc-orders",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/orders/{orderId}",
+      "operationId": "get-order",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/path/availableBandwidth",
+      "operationId": "get-available-bandwidth",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/path/options",
+      "operationId": "post-path-group-options",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/path/{pathId}/status",
+      "operationId": "get-path-status",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/path/{pathId}/topology",
+      "operationId": "get-path-topology",
+      "status": "implemented-not-live-verified"
+    },
+    {
+      "key": "GET /api/v1/config/pathGroup",
+      "operationId": "get-path-groups",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/pathGroup",
+      "operationId": "create-path-group",
+      "status": "pending"
+    },
+    {
+      "key": "DELETE /api/v1/config/pathGroup/{pathGroupId}",
+      "operationId": "delete-path-group",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/pathGroup/{pathGroupId}",
+      "operationId": "get-path-group",
+      "status": "pending"
+    },
+    {
+      "key": "PATCH /api/v1/config/pathGroup/{pathGroupId}",
+      "operationId": "update-path-group",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/pathGroup/{pathGroupId}/external/status",
+      "operationId": "get-external-path-group-status",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/pathGroup/{pathGroupId}/retry",
+      "operationId": "retry-failed-path-group",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/resolveNames",
+      "operationId": "resolve-names",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/services/endpoints",
+      "operationId": "request-service-endpoint",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/services/endpoints/bought",
+      "operationId": "get-service-endpoints-bought",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/services/endpoints/sold",
+      "operationId": "get-service-endpoints-sold",
+      "status": "pending"
+    },
+    {
+      "key": "DELETE /api/v1/config/services/endpoints/{serviceEndpointId}",
+      "operationId": "revoke-service-endpoint",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/services/endpoints/{serviceEndpointId}",
+      "operationId": "get-service-endpoint",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/services/endpoints/{serviceEndpointId}/approve",
+      "operationId": "approve-service-endpoint",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/services/endpoints/{serviceEndpointId}/pathGroups",
+      "operationId": "get-service-endpoint-path-groups",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/services/msp",
+      "operationId": "get-msp-services",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/services/msp",
+      "operationId": "add-msp-service",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/services/msp/transactions",
+      "operationId": "get-msp-service-transactions",
+      "status": "pending"
+    },
+    {
+      "key": "DELETE /api/v1/config/services/msp/{serviceId}",
+      "operationId": "delete-msp-service",
+      "status": "pending"
+    },
+    {
+      "key": "PUT /api/v1/config/services/msp/{serviceId}",
+      "operationId": "update-msp-service",
+      "status": "pending"
+    },
+    {
+      "key": "PATCH /api/v1/config/site/{siteId}",
+      "operationId": "modify-site",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/sites",
+      "operationId": "get-sites",
+      "status": "implemented-not-live-verified"
+    },
+    {
+      "key": "POST /api/v1/config/supportLaunchContext",
+      "operationId": "create-support-launch-context",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/supportTicket",
+      "operationId": "create-support-ticket",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/thirdpartyProfile",
+      "operationId": "get-thirdparty-profile-list",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/config/thirdpartyProfile",
+      "operationId": "create-thirdparty-profile",
+      "status": "pending"
+    },
+    {
+      "key": "DELETE /api/v1/config/thirdpartyProfile/{thirdpartyProfileId}",
+      "operationId": "delete-thirdparty-profile",
+      "status": "pending"
+    },
+    {
+      "key": "PATCH /api/v1/config/thirdpartyProfile/{thirdpartyProfileId}",
+      "operationId": "modify-thirdparty-profile",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/config/trafficClassOptions",
+      "operationId": "get-traffic-class-options",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/events",
+      "operationId": "getEvents",
+      "status": "implemented-not-live-verified"
+    },
+    {
+      "key": "GET /api/v1/events/types",
+      "operationId": "getEventTypes",
+      "status": "implemented-not-live-verified"
+    },
+    {
+      "key": "GET /api/v1/events/{eventId}",
+      "operationId": "getEvent",
+      "status": "implemented-not-live-verified"
+    },
+    {
+      "key": "GET /api/v1/lifecycle/operationGroup",
+      "operationId": "get-lifecycle-operation-groups-v1",
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/lifecycle/operationGroup",
+      "operationId": null,
+      "status": "pending"
+    },
+    {
+      "key": "DELETE /api/v1/lifecycle/operationGroup/{groupId}",
+      "operationId": null,
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/lifecycle/operationGroup/{groupId}",
+      "operationId": "get-lifecycle-operation-group-v1",
+      "status": "pending"
+    },
+    {
+      "key": "PATCH /api/v1/lifecycle/operationGroup/{groupId}",
+      "operationId": null,
+      "status": "pending"
+    },
+    {
+      "key": "POST /api/v1/lifecycle/operationGroup/{groupId}/operations",
+      "operationId": null,
+      "status": "pending"
+    },
+    {
+      "key": "DELETE /api/v1/lifecycle/operationGroup/{groupId}/operations/{operationId}",
+      "operationId": null,
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/lifecycle/operations",
+      "operationId": null,
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/lifecycle/versions",
+      "operationId": null,
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/catalog",
+      "operationId": "getCatalog",
+      "status": "implemented-not-live-verified"
+    },
+    {
+      "key": "GET /api/v1/stats/node/{nodeId}/latest",
+      "operationId": "getNodeLatestStats",
+      "status": "implemented-not-live-verified"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/configVersion",
+      "operationId": "getConfigVersion",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/dhcpLeaseAcquired",
+      "operationId": "getDhcpLeaseAcquired",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/fabricLinkHealth",
+      "operationId": "getFabricLinkHealth",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/fabricLinkHealthOverall",
+      "operationId": "getFabricLinkHealthOverall",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/fabricLinkJitter",
+      "operationId": "getFabricLinkJitter",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/fabricLinkJitterAvg",
+      "operationId": "getFabricLinkJitterAvg",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/fabricLinkJitterAvgOverall",
+      "operationId": "getFabricLinkJitterAvgOverall",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/fabricLinkLatency",
+      "operationId": "getFabricLinkLatency",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/fabricLinkLatencyAvg",
+      "operationId": "getFabricLinkLatencyAvg",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/fabricLinkLatencyAvgOverall",
+      "operationId": "getFabricLinkLatencyAvgOverall",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/fabricLinkLoss",
+      "operationId": "getFabricLinkLoss",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/fabricLinkLossAvg",
+      "operationId": "getFabricLinkLossAvg",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/fabricLinkLossAvgOverall",
+      "operationId": "getFabricLinkLossAvgOverall",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/fabricLinkSlaHealth",
+      "operationId": "getFabricLinkSlaHealth",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/fabricLinkTxBytes",
+      "operationId": "getFabricLinkTxBytes",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/fabricLinkTxPkts",
+      "operationId": "getFabricLinkTxPkts",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/intfBroadcastRxPkts",
+      "operationId": "getIntfBroadcastRxPkts",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/intfBroadcastTxPkts",
+      "operationId": "getIntfBroadcastTxPkts",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/intfDiscardsRxPkts",
+      "operationId": "getIntfDiscardsRxPkts",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/intfDiscardsTxPkts",
+      "operationId": "getIntfDiscardsTxPkts",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/intfEmptyPollsRxPkts",
+      "operationId": "getIntfEmptyPollsRxPkts",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/intfErrorsRxPkts",
+      "operationId": "getIntfErrorsRxPkts",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/intfErrorsTxPkts",
+      "operationId": "getIntfErrorsTxPkts",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/intfMulticastRxPkts",
+      "operationId": "getIntfMulticastRxPkts",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/intfMulticastTxPkts",
+      "operationId": "getIntfMulticastTxPkts",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/intfRxBytes",
+      "operationId": "getIntfRxBytes",
+      "status": "implemented-not-live-verified"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/intfRxPkts",
+      "operationId": "getIntfRxPkts",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/intfTxBytes",
+      "operationId": "getIntfTxBytes",
+      "status": "implemented-not-live-verified"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/intfTxPkts",
+      "operationId": "getIntfTxPkts",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/intfUnicastRxPkts",
+      "operationId": "getIntfUnicastRxPkts",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/intfUnicastTxPkts",
+      "operationId": "getIntfUnicastTxPkts",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/ipsecDecryptAuthFailuresCount",
+      "operationId": "getIpsecDecryptAuthFailuresCount",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/ipsecDecryptTotalByteCount",
+      "operationId": "getIpsecDecryptTotalByteCount",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/ipsecDecryptTotalPacketCount",
+      "operationId": "getIpsecDecryptTotalPacketCount",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/ipsecEncryptTotalByteCount",
+      "operationId": "getIpsecEncryptTotalByteCount",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/ipsecEncryptTotalPacketCount",
+      "operationId": "getIpsecEncryptTotalPacketCount",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/linkMeteringDropBytes",
+      "operationId": "getLinkMeteringDropBytes",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/linkMeteringDropPkts",
+      "operationId": "getLinkMeteringDropPkts",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/linkMeteringTransmitBytes",
+      "operationId": "getLinkMeteringTransmitBytes",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/linkMeteringTransmitPkts",
+      "operationId": "getLinkMeteringTransmitPkts",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/linkPolicingBytes",
+      "operationId": "getLinkPolicingBytes",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/linkPolicingPkts",
+      "operationId": "getLinkPolicingPkts",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/nodeConnected",
+      "operationId": "getNodeConnected",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/pathActiveState",
+      "operationId": "getPathActiveState",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/pathDiscoveredMtu",
+      "operationId": "getPathDiscoveredMtu",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/pathFragmentsReceived",
+      "operationId": "getPathFragmentsReceived",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/pathFragmentsTransmitted",
+      "operationId": "getPathFragmentsTransmitted",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/pathHealth",
+      "operationId": "getPathHealth",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/pathHealthOverall",
+      "operationId": "getPathHealthOverall",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/pathJitter",
+      "operationId": "getPathJitter",
+      "status": "implemented-not-live-verified"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/pathJitterAvg",
+      "operationId": "getPathJitterAvg",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/pathJitterAvgOverall",
+      "operationId": "getPathJitterAvgOverall",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/pathJumboPacketsReceived",
+      "operationId": "getPathJumboPacketsReceived",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/pathLatency",
+      "operationId": "getPathLatency",
+      "status": "implemented-not-live-verified"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/pathLatencyAvg",
+      "operationId": "getPathLatencyAvg",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/pathLatencyAvgOverall",
+      "operationId": "getPathLatencyAvgOverall",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/pathLoss",
+      "operationId": "getPathLoss",
+      "status": "implemented-not-live-verified"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/pathLossAvg",
+      "operationId": "getPathLossAvg",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/pathLossAvgOverall",
+      "operationId": "getPathLossAvgOverall",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/pathPacketsReassembled",
+      "operationId": "getPathPacketsReassembled",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/pathPolicingBytes",
+      "operationId": "getPathPolicingBytes",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/pathPolicingPkts",
+      "operationId": "getPathPolicingPkts",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/pathRxBytes",
+      "operationId": "getPathRxBytes",
+      "status": "implemented-not-live-verified"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/pathRxPkts",
+      "operationId": "getPathRxPkts",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/pathTxBytes",
+      "operationId": "getPathTxBytes",
+      "status": "implemented-not-live-verified"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/pathTxPkts",
+      "operationId": "getPathTxPkts",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/portAutoneg",
+      "operationId": "getPortAutoneg",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/portDuplex",
+      "operationId": "getPortDuplex",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/portLinkState",
+      "operationId": "getPortLinkState",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/portSpeedMbps",
+      "operationId": "getPortSpeedMbps",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/siteConnectorJitter",
+      "operationId": "getSiteConnectorJitter",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/siteConnectorLatency",
+      "operationId": "getSiteConnectorLatency",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/siteConnectorLoss",
+      "operationId": "getSiteConnectorLoss",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/siteConnectorRxBytes",
+      "operationId": "getSiteConnectorRxBytes",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/siteConnectorRxPkts",
+      "operationId": "getSiteConnectorRxPkts",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/siteConnectorTxBytes",
+      "operationId": "getSiteConnectorTxBytes",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/siteConnectorTxPkts",
+      "operationId": "getSiteConnectorTxPkts",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/strongswanHalfOpenIkeSas",
+      "operationId": "getStrongswanHalfOpenIkeSas",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/strongswanMemoryAllocatedMmap",
+      "operationId": "getStrongswanMemoryAllocatedMmap",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/strongswanMemoryAllocatedSbrk",
+      "operationId": "getStrongswanMemoryAllocatedSbrk",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/strongswanMemoryFreeTotal",
+      "operationId": "getStrongswanMemoryFreeTotal",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/strongswanMemoryUsedTotal",
+      "operationId": "getStrongswanMemoryUsedTotal",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/strongswanTotalIkeSas",
+      "operationId": "getStrongswanTotalIkeSas",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/strongswanUptimeMinutes",
+      "operationId": "getStrongswanUptimeMinutes",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/switchPbcConnectivityState",
+      "operationId": "getSwitchPbcConnectivityState",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/switchPortAdminState",
+      "operationId": "getSwitchPortAdminState",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/switchPortLinkState",
+      "operationId": "getSwitchPortLinkState",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/switchPortNegotiatedSpeedMbps",
+      "operationId": "getSwitchPortNegotiatedSpeedMbps",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/switchPortOperState",
+      "operationId": "getSwitchPortOperState",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/switchPortRxBytes",
+      "operationId": "getSwitchPortRxBytes",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/switchPortTxBytes",
+      "operationId": "getSwitchPortTxBytes",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/vlanRxBytes",
+      "operationId": "getVlanRxBytes",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/timeseries/vlanRxPkts",
+      "operationId": "getVlanRxPkts",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/unhealthyLinks",
+      "operationId": "getUnhealthyLinks",
+      "status": "pending"
+    },
+    {
+      "key": "GET /api/v1/stats/unhealthyPaths",
+      "operationId": "getUnhealthyPaths",
+      "status": "pending"
+    }
+  ]
+}
